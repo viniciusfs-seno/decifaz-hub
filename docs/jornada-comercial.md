@@ -25,6 +25,118 @@ Somente contêiner local `supabase_db_decifaz-hub-e2e`; não reinicializar uma p
 Publicação futura: expansão de oportunidades → frontend compatível da jornada → formalização/documentos/financeiro. Conferir inventário remoto por leitura e dry-run exclusivo a cada fase. Recuperação do frontend mantém expansão, referências e auditoria; os comandos antigos continuam apontando ao legado, sem mesclar novas oportunidades. Não excluir oportunidades, revogar histórico nem restaurar JSONs financeiros brutos. Matriz de transições, migrações seguintes e evidências são completadas na pilha integrada antes da revisão.
 # Mesa contextual (segunda entrega)
 
+## Matriz de atendimento das 14 solicitações
+
+| Item | Entrega e tela | Legado e decisão | Evidência automatizada |
+|---|---|---|---|
+| 01 Triagem central | Jornada em Triagem, Central e Prospecção; selecionar/cadastrar empresa e criar ciclo | Cadastro curto; nenhuma empresa duplicada ao iniciar outro ciclo | `opportunity-desk-real`, `opportunity-journey-real` |
+| 02 Etapas orientativas | Onze etapas estáveis, livres, separadas da situação | Etapa não fabrica reuniões, diagnósticos ou contratos | `opportunities-real` |
+| 03 Contexto | Ação principal por etapa, detalhes e outras ações progressivos | Reutiliza editores publicados, abas e apresentação limpa | `opportunity-desk-real` e capturas |
+| 04 Interações simples | Observação voluntária e eventos automáticos das ações relevantes | Nenhum registro obrigatório de cada mensagem; abrir canal não registra contato | `opportunities-real`, regressões de prospecção |
+| 05 Desfecho em qualquer etapa | Andamento, espera, pausa, desinteresse, falta de aderência e cancelamento | Recusa/cancelamento exige motivo; fechamento somente pela formalização | `opportunities-real` |
+| 06 Retomada | Retomar ciclo pausado/perdido, com contexto; nova oportunidade após contratação | `previous_id` preserva relação sem alterar ciclo fechado | `opportunities-real` |
+| 07 Próxima ação | Título, integrante ativo por ID e prazo; atividade persistida única | Opcional; conclusão/follow-up reaproveitam comando transacional existente | `opportunities-real`, `activity-work-real` |
+| 08 Pipeline | Lista/pipeline agrupado por etapa, página de 25, filtros no servidor e CSV completo | Dados da mesma oportunidade; implantação e mensalidade potenciais separadas, só com acesso financeiro | `opportunity-formal-real` (61 oportunidades/CSV) |
+| 09 Propostas | Versões, snapshot, canal/data/evidência de envio e documentos PDF privados | Nenhum envio externo; documento de versão não sobrescreve anteriores; preço continua administrativo | `opportunity-journey-real`, `concurrency-real` |
+| 10 Formalização | Aceite administrativo + PDF assinado + responsável/início + confirmação | Contrato gerado sem recadastro; início futuro aparece Agendado; legado não exige documento retroativo | `opportunity-formal-real` |
+| 11 Integração | Contrato, projeto opcional e previsões explicitamente confirmadas na mesma transação | Ledger financeiro original; nenhum recebimento, cobrança ou mensagem automática | `opportunity-formal-real`, `financial-week-real` |
+| 12 Empresa × oportunidade | Vários ciclos e contratos por empresa, filhos vinculados por oportunidade | Uma negociação legada por empresa, sem inferir divisões ou responsáveis | `opportunities-real` e ensaio de expansão |
+| 13 Histórico | Eventos por negociação, ator e data do servidor; paginação de 50 | Não reconstrói acontecimentos passados; auditorias anteriores permanecem consultáveis | `opportunity-formal-real`, rollback por falha na auditoria |
+| 14 Usabilidade | Cadastro curto, contexto persistido, abas, orientação curta, conflito explícito | Identidade e componentes publicados; nenhum fluxo obrigatório de onze formulários | Navegador desktop/celular, dois temas e duas sessões |
+
+Os três PRs novos são dependentes de #52. Não houve merge, migração remota,
+alteração de registros reais, envio de e-mail ou publicação desta jornada.
+
+## Contratação, documentos e financeiro (terceira entrega)
+
+A proposta aceita abre formalização, não Ganho. A confirmação administrativa
+seleciona a versão aprovada atual, exige PDF privado e permite não abrir projeto,
+criar um projeto com o snapshot ou vincular um da mesma oportunidade. Contrato,
+metadados do documento, eventual projeto, previsões e fechamento são atômicos.
+Upload vem antes: uma falha transacional deixa apenas o arquivo privado sem
+vínculo e sem download público, permitindo repetir a confirmação. Não há limpeza
+automática desses uploads nem validação criptográfica da assinatura.
+
+Valores definitivos vêm da versão aprovada. Mudá-los exige nova versão e novo
+aceite; o contrato não altera snapshots anteriores. PDFs de propostas/contratos
+podem conter condições comerciais: leitura exige papel financeiro e upload exige
+Administração. Comercial consulta o escopo redigido pela view, nunca o JSON bruto.
+
+Se confirmadas, as previsões usam **as mesmas** `hub_receivables` e chaves
+proposta/tipo/competência. O vínculo com projeto deixa de ser obrigatório e ganha
+vínculo opcional com contrato. As projeções financeiras usam o responsável explícito
+do contrato; no legado de projeto, mantém-se apenas a identificação conhecida, sem
+associar contas por nome. Implantação ocorre no início; mensalidades usam o dia
+do início, limitadas ao último dia do mês (inclusive fevereiro e anos
+bissextos), até o término. Horizonte inicial: um ano; o agendador interno existente
+o estende para hoje + 365 dias, sem navegador e sem habilitar e-mail. Reexecução e
+concorrência não duplicam competências. Nenhum pagamento é criado.
+
+Cancelar/encerrar contrato interrompe novas gerações; previsões já registradas
+permanecem para conferência, não são apagadas nem representam cobrança realizada.
+Uma mudança posterior de condições não reescreve competências existentes ou
+fechamentos congelados. Revisão de previsões anteriores continua administrativa.
+O filtro de situação em Contratos apresenta **Agendado** quando o início está no
+futuro no fuso Fortaleza; o estado persistido continua indicando a vigência
+confirmada administrativamente, sem inventar um segundo aceite na virada do dia.
+
+## Métricas e cobertura
+
+Com a jornada ativada, o funil do Dashboard também conta oportunidades, e cada
+etapa abre o mesmo recorte no pipeline. O cadastro da empresa não funciona como
+uma segunda situação comercial. Ao salvar desinteresse, falta de aderência ou
+cancelamento, os acompanhamentos comerciais pendentes daquela oportunidade são
+cancelados com auditoria, mantendo seus resultados/histórico. Tarefas de outra
+oportunidade da mesma empresa, projetos e suporte permanecem intactos. O formulário
+explica a consequência antes de salvar; um plano recolhido por encerramento não
+vai ao payload nem bloqueia a validação.
+
+Conversão nova: oportunidades **não legadas**, criadas no período de Fortaleza e
+no responsável escolhido; numerador = essas oportunidades atualmente formalizadas
+(`won`), denominador = todas as oportunidades dessa coorte. Sem denominador, a
+conversão é indisponível. Não é uma taxa histórica imutável nem se soma ao indicador
+anterior por estabelecimento. Acompanhamentos contam tarefas comerciais ativas,
+com prazo no período, de oportunidades ativas/em espera/pausadas. Os indicadores
+legados mantêm seus eventos e cobertura originais. Tempo de resposta do cliente
+continua indisponível sem eventos pareados; datas antigas não são reconstruídas.
+
+CSV usa os mesmos filtros da lista, todo o recorte até 25 mil oportunidades,
+ordem estável e proteção contra fórmulas. Em Comercial não inclui colunas de
+valores; o servidor também retorna valores nulos, mesmo por chamada direta.
+
+## Revisão e conflitos
+
+Cada comando leva revisão e operação estável. Duas gravações com a mesma revisão
+não sobrescrevem silenciosamente. A negociação mostra dados atuais e mantém o
+rascunho recuperável. Editores de diagnóstico/reunião/proposta congelam a revisão
+ao abrir; conflito mostra a versão vigente e exige revisão explícita antes de
+uma nova tentativa. Reenvio idêntico retorna o recibo; payload diferente exige
+outra operação. Permissões e vínculo ativo continuam verificados no banco.
+
+## Prévia e roteiro curto
+
+`node scripts/start-opportunity-preview.mjs --tunnel <cloudflared-local>` cria
+somente fixtures locais, gateway HTTPS com senha e perfis fictícios. Credencial
+fica no arquivo ignorado `.validation/opportunity-preview-access.json`, protegido
+por ACL; não deve ir a capturas, Git ou logs. URLs/SHAs e resultados não sensíveis
+ficam em `.validation/opportunity-preview-public.json` e no artefato de CI.
+Validade máxima: 24 horas; depende do processo, Docker, máquina e túnel ativos.
+O runner de `opportunity-preview.yml` verifica acesso externo e SHA, sem usar o
+Supabase de produção. Uma prévia automática da Vercel não substitui esse ambiente.
+
+1. Entrar como Administração fictícia → Triagem comercial → Pipeline.
+2. Abrir duas oportunidades da mesma empresa; conferir situações e próximas ações independentes.
+3. Criar empresa/oportunidade com cadastro curto; salvar diagnóstico sem score.
+4. Em “Proposta aprovada para formalizar”, abrir Propostas e contratos e conferir a revisão antes de confirmar com PDF fictício.
+5. Trocar para Comercial: escopo visível, preços e documento financeiro ausentes; conferir CSV e Indicadores.
+
+Comparação verificável: o cadastro inicial da nova negociação exige somente a
+empresa (ou seu nome no cadastro novo), com título opcional; score, próxima ação,
+reunião e projeto não são pré-requisitos. Diagnóstico resumido usa três campos,
+um obrigatório, sem navegar pela triagem pontuada. A formalização reaproveita
+escopo/valores da proposta, em vez de recadastrar contrato e opcionalmente projeto.
+Não foram medidos tempos ou pontuações com usuários reais.
+
 `20261129020000` acrescenta os comandos de diagnóstico, reunião e proposta com
 controle da revisão da oportunidade e recibo de idempotência. Cada empresa pode
 ter negociações independentes. O cadastro inicial pede apenas empresa e nome da
@@ -33,6 +145,8 @@ negociação; etapa e situação não exigem percorrer um roteiro obrigatório.
 As abas mantêm seus painéis e rascunhos montados. O diagnóstico resumido não exige
 score; classificação definitiva continua exigindo os sete critérios. Reuniões
 reutilizam roteiro, apresentação limpa e acompanhamento transacional existentes.
+Quando há diagnóstico agendado, a ação principal abre a reunião já vinculada,
+em vez de sugerir um novo cadastro. Falha na consulta permite tentar novamente.
 Novo agendamento exige horário de Fortaleza; horários antigos não são inventados.
 
 Propostas usam a mesma série e as mesmas versões existentes. Comercial envia

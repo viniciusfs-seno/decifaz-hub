@@ -199,8 +199,10 @@
 /* A negociação é a unidade de trabalho; fichas e controles seguem os tokens oficiais. */
 .opportunity-list{display:grid;gap:1rem;grid-template-columns:1fr}
 .opportunity-list .panel,.opportunity-pipeline .panel{margin:0;min-width:0;overflow-wrap:anywhere}
-.opportunity-list h2,.opportunity-pipeline h2{font-size:1.05rem;margin:.6rem 0}
+.opportunity-list h2,.opportunity-pipeline h2{font-size:1rem;margin:.6rem 0}
 .opportunity-pipeline{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:1rem}
+.opportunity-column{display:grid;align-content:start;gap:.75rem;min-width:0}
+.opportunity-column>h2{font-size:1rem;margin:.5rem 0}
 .opportunity-context{padding:1rem 0;border-block:1px solid var(--line,#d8dce4);margin:1rem 0}
 .opportunity-actions{margin-block:1rem;flex-wrap:wrap}
 .opportunity-desk .record-panel{min-width:0}

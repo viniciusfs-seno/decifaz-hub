@@ -3,7 +3,7 @@ import {allRows} from './load-all'
 import {useViewState} from './view-state'
 import {useState} from 'react'
 import type {SupabaseClient} from '@supabase/supabase-js'
-import {dateLabel,day,money,uid} from './domain'
+import {type Proposal,dateLabel,day,money,uid} from './domain'
 import type {SharedProject} from './pilot-projects'
 import {chargeKey as key,cents,financeMetrics,type Forecast,type Receipt,type Expense} from './shared-finance-metrics'
 import {Empty,Field,Page} from './ui'
@@ -27,8 +27,8 @@ export function loadFinance(client:SupabaseClient,workspace:string){
  ])
 }
 
-export function SharedFinance({client,workspace,projects,forecasts,receipts,expenses,audit,busy,write,month,setMonth}:{
- client:SupabaseClient;workspace:string;projects:SharedProject[];forecasts:Forecast[];receipts:Receipt[];expenses:Expense[];audit:Audit[];month:string;setMonth:(month:string)=>void;busy:boolean;write:Write
+export function SharedFinance({client,workspace,projects,proposals=[],forecasts,receipts,expenses,audit,busy,write,month,setMonth}:{
+ client:SupabaseClient;workspace:string;projects:SharedProject[];proposals?:Proposal[];forecasts:Forecast[];receipts:Receipt[];expenses:Expense[];audit:Audit[];month:string;setMonth:(month:string)=>void;busy:boolean;write:Write
 }){
  const [project,setProject]=useState('')
  const [kind,setKind]=useState(kinds[0])
@@ -47,7 +47,7 @@ export function SharedFinance({client,workspace,projects,forecasts,receipts,expe
  const current=forecasts.find(item=>key(item)===charge)
  const selected=projects.find(item=>item.proposal_id===project)
  const value=kind==='Implantação'?selected?.approved.setup:selected?.approved.monthly
- const label=(id:string)=>projects.find(item=>item.proposal_id===id)?.approved.title??'Projeto vinculado'
+ const label=(id:string)=>projects.find(item=>item.proposal_id===id)?.approved.title??proposals.find(q=>q.id===id)?.title??'Contrato / proposta vinculada'
 
  function exportReport(){
   const rows=[['Registro','Descrição','Data','Valor','Situação']]

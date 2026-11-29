@@ -26,7 +26,7 @@ export function fullTriage(row:TriageRow):Triage {
 export async function loadMeetings(client:SupabaseClient, workspace:string, lead?:string) {
  const read=(columns:string)=>{const query=client.from('hub_meetings').select(columns).eq('workspace_id',workspace);return allRows((lead?query.eq('lead_id',lead):query).order('meeting_on',{ascending:false}).order('id').returns<MeetingRow[]>())}
  const {data,error}=await readCompatible(()=>read('id,lead_id,meeting_on,state,record,project_id,contract_id,revision,commercial_result,opportunity_id,starts_at'),()=>read('id,lead_id,meeting_on,state,record'))
- return {data:data?.map((row):Meeting=>({...row.record,opportunityId:row.opportunity_id,startsAt:row.starts_at,commercial_result:row.commercial_result??undefined,id:row.id,leadId:row.lead_id,date:row.meeting_on,state:row.state,projectId:row.project_id??undefined,contractId:row.contract_id??undefined,revision:row.revision})),error}
+ return {data:data?.map((row):Meeting=>({...row.record,ownerId:(row.record as typeof row.record&{owner_id?:string}).owner_id,opportunityId:row.opportunity_id,startsAt:row.starts_at,commercial_result:row.commercial_result??undefined,id:row.id,leadId:row.lead_id,date:row.meeting_on,state:row.state,projectId:row.project_id??undefined,contractId:row.contract_id??undefined,revision:row.revision})),error}
 }
 
 export async function loadMetrics(client:SupabaseClient, workspace:string) {
