@@ -191,7 +191,8 @@ revoke all on function hub_private.activity_before_opportunities(uuid,uuid,bigin
 create or replace function public.hub_save_activity(w uuid,a uuid,expected_revision bigint,operation_id uuid,body jsonb) returns jsonb language plpgsql security definer set search_path='' as $$
 declare target public.hub_opportunities;context_before text:=coalesce(current_setting('hub.opportunity',true),'');answer jsonb;company uuid;project uuid;
 begin
- if not public.hub_can(w,'commercial') then raise exception 'Acesso negado' using errcode='42501';end if;
+ -- Preserve module-specific authorization in the installed activity command:
+ -- operational members may edit project/support tasks without commercial access.
  if a is not null then select o.* into target from public.hub_activities x join public.hub_opportunities o on (o.workspace_id,o.id)=(x.workspace_id,x.opportunity_id) where x.workspace_id=w and x.id=a;
  else
   company:=nullif(body->>'lead_id','')::uuid;project:=nullif(body->>'project_id','')::uuid;
