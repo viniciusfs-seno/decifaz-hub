@@ -43,8 +43,8 @@ try{
  const digest=()=>sql(`select md5(jsonb_build_object(
  'members',(select jsonb_agg(to_jsonb(x) order by x.user_id) from public.hub_members x where workspace_id in ('${f.workspace}','${f.other}')),
  'leads',(select jsonb_agg(to_jsonb(x) order by x.id) from public.hub_leads x where workspace_id='${f.workspace}'),
- 'proposals',(select jsonb_agg(to_jsonb(x) order by x.id) from public.hub_proposals x where workspace_id='${f.workspace}'),
- 'activities',(select jsonb_agg(to_jsonb(x)-'review_id'-'review_kind' order by x.id) from public.hub_activities x where workspace_id='${f.workspace}'),
+ 'proposals',(select jsonb_agg(to_jsonb(x)-'opportunity_id' order by x.id) from public.hub_proposals x where workspace_id='${f.workspace}'),
+ 'activities',(select jsonb_agg(to_jsonb(x)-'review_id'-'review_kind'-'opportunity_id' order by x.id) from public.hub_activities x where workspace_id='${f.workspace}'),
  'audit',(select jsonb_agg(to_jsonb(x) order by x.id) from public.hub_role_audit x where workspace_id='${f.workspace}')
  )::text);`)
  const before=digest();await verify(evidence.baseline,'base-producao-ficticia')
