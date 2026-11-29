@@ -80,6 +80,7 @@ export function ProposalEditor({data,item,leadId='',meetingId='',save,close,open
   </>},
  ]}/>
  return <Dialog title={revision?'Nova revisão':item?item.title:'Nova proposta'} subtitle={item?'Versão '+item.version+' · '+item.status:lead?.name} onClose={close} wide>
+ {notice}
  {editable?<Form onClose={close} onSave={saveDraft} error={error} label={saving?"Salvando…":"Salvar rascunho"}>{controls}</Form>:<div className="dialog-body">
  <div className="actions"><Tag>{item?.status}</Tag><Tag>v{item?.version}</Tag>{item?.sentAt&&<Tag>Envio registrado em {dateLabel(item.sentAt)}</Tag>}</div>
  <p className="muted">{lead?.name} · Validade {dateLabel(p.validity)}</p>
@@ -93,7 +94,7 @@ export function ProposalEditor({data,item,leadId='',meetingId='',save,close,open
  {financial&&<><div className="actions"><button className="button" onClick={async()=>{try{await navigator.clipboard.writeText(proposalText(item,lead?.name??''));setCopied('Texto copiado.')}catch{setCopied('Selecione e copie o texto na prévia.')}}}>Copiar texto da versão salva</button><span role="status">{copied}</span></div>
  <details className="proposal-preview"><summary><FileText size={16}/> Prévia para compartilhar</summary><pre>{proposalText(item,lead?.name??'')}</pre></details></>}
  {canDecide&&<WorkflowForm className="proposal-decision" onSubmit={e=>{e.preventDefault();record()}}><h3>Registrar andamento</h3><p className="muted">{canAccept?(channel?'Aceite registrado. A contratação só será fechada após formalização.':'O aceite atualiza o CRM para Ganho.'):'Registre a evidência no histórico do lead para a Administração conferir e registrar o aceite.'}</p><div className="fields"><Field label="Nova situação" options={options} required value={decision} on={setDecision}/><Field label="Data do ocorrido" required type="date" value={when} on={setWhen}/></div>{channel&&decision==='Enviada'&&<Field label="Canal de envio" required options={['E-mail','WhatsApp','Reunião','Outro']} value={channel.value} on={channel.onChange}/>}<Field label={decision==='Aceita'?'Evidência do aceite explícito':'Canal, evidência ou contexto'} required type="area" value={evidence} on={setEvidence}/>{error&&<p className="error" role="alert">{error}</p>}{dirty&&<p className="muted">Salve as alterações do rascunho antes de registrar o envio.</p>}<button className="button primary" disabled={dirty||saving}>Registrar {decision==='Aceita'?'aceite':decision==='Enviada'?'envio':'andamento'}</button></WorkflowForm>}
- <h3>Histórico de versões</h3><div className="actions">{versions.map(v=>v.id===item.id?<Tag key={v.id}>v{v.version} · {v.status}</Tag>:<button key={v.id} className="button compact" onClick={()=>open(v.id)}>v{v.version} · {v.status}</button>)}</div>
+ <h3>Histórico de versões</h3><div className="actions">{versions.map(v=>v.id===item.id?<Tag key={v.id}>v{v.version} · {v.status}</Tag>:<button key={v.id} className="button compact" onClick={()=>{if(channel&&dirty&&!window.confirm('Trocar de versão descarta as alterações deste formulário. Continuar?'))return;open(v.id)}}>v{v.version} · {v.status}</button>)}</div>
  {!!item.events?.length&&<ol className="timeline">{[...item.events].reverse().map((e,i)=><li key={i}><b>{e.status} · {dateLabel(e.date)}</b><p>{e.note}</p></li>)}</ol>}
  </div>}
  </Dialog>

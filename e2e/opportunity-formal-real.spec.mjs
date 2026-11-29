@@ -74,3 +74,19 @@ test('Documento da proposta é privado e imutável; nova versão impede formaliz
   expect((await checked(f.owner.client.from('hub_private_documents').select('id').eq('record_id',id)))).toHaveLength(1)
  }finally{await f.cleanup()}
 })
+
+test('Editor de proposta: conflito visível preserva rascunho e exige revisão sem expor preço',async({page})=>{
+ const f=await operationalFixture();try{
+  sql(`insert into hub_private.journey_settings values('${f.workspace}',true)`)
+  let op=(await checked(f.owner.client.rpc('hub_save_opportunity',{w:f.workspace,o:null,expected_revision:null,operation_id:uuid(),body:{company_id:f.prospect,title:'Conflito de proposta fictício'}}))).current.opportunity
+  const id=uuid(),record={title:'Proposta concorrente fictícia',scope:'Escopo inicial fictício',setup:2500,monthly:180,terms:'Condição financeira reservada',services:[],validity:f.today},command=async rec=>{op=(await checked(f.owner.client.rpc('hub_opportunity_command',{w:f.workspace,o:op.id,expected_revision:op.revision,operation_id:uuid(),command:'proposal',body:{id,series_id:id,version:1,record:rec}}))).current.opportunity};await command(record)
+  await page.addInitScript(s=>localStorage.setItem('sb-127-auth-token',JSON.stringify(s)),f.restricted.session);await page.goto('/');await page.getByRole('navigation').getByRole('button',{name:'Triagem comercial',exact:true}).click();await page.getByRole('button',{name:'Conflito de proposta fictício',exact:true}).click();await page.getByRole('tab',{name:'Propostas e contratos',exact:true}).click();await page.getByRole('button',{name:'Proposta concorrente fictícia · v1 · Rascunho',exact:true}).click();const dialog=page.getByRole('dialog');await dialog.getByLabel('Escopo e entregáveis').fill('Rascunho comercial a revisar')
+  await command({...record,scope:'Escopo administrativo recente',setup:3900,monthly:290})
+  await dialog.getByRole('button',{name:'Salvar rascunho',exact:true}).click();await expect(dialog.getByRole('heading',{name:'Outra sessão alterou esta negociação',exact:true})).toBeVisible();await expect(dialog).toContainText('Escopo administrativo recente');await expect(dialog).not.toContainText('3900');await expect(dialog.getByLabel('Escopo e entregáveis')).toHaveValue('Rascunho comercial a revisar')
+  await dialog.getByRole('button',{name:'Conferi os dados atuais; revisar meu rascunho',exact:true}).click();await dialog.getByRole('button',{name:'Salvar rascunho',exact:true}).click();await expect(dialog).toHaveCount(0)
+  const current=await checked(f.owner.client.from('hub_proposals_visible').select('record').eq('id',id).single());expect(current.record.scope).toBe('Rascunho comercial a revisar');expect(current.record.setup).toBe(3900);expect(current.record.monthly).toBe(290)
+  op=(await checked(f.owner.client.rpc('hub_opportunity_detail',{w:f.workspace,o:op.id}))).opportunity
+  await checked(f.owner.client.rpc('hub_opportunity_command',{w:f.workspace,o:op.id,expected_revision:op.revision,operation_id:uuid(),command:'proposal',body:{id:uuid(),series_id:id,version:2,record:{...record,title:'Versão 2 fictícia',scope:'Escopo da versão nova fictícia'}}}))
+  await page.getByRole('button',{name:'Voltar às oportunidades',exact:true}).click();await page.getByRole('button',{name:'Conflito de proposta fictício',exact:true}).click();await page.getByRole('tab',{name:'Propostas e contratos',exact:true}).click();await page.getByRole('button',{name:'Proposta concorrente fictícia · v1 · Substituída',exact:true}).click();await dialog.getByRole('button',{name:'v2 · Rascunho',exact:true}).click();await expect(dialog.getByRole('heading',{name:'Versão 2 fictícia',exact:true})).toBeVisible();await expect(dialog.getByLabel('Escopo e entregáveis')).toHaveValue('Escopo da versão nova fictícia')
+ }finally{await f.cleanup()}
+})
