@@ -18,6 +18,7 @@ test('Mesa comercial: cadastro curto, contexto, rascunho, diagnóstico, celular 
   await page.evaluate(()=>{document.documentElement.dataset.theme='dark';localStorage.setItem('decifaz-theme','dark')});await page.screenshot({path:'test-results/jornada-mobile-escuro.png',fullPage:true})
   await page.setViewportSize({width:1440,height:1000});await page.screenshot({path:'test-results/jornada-desktop-escuro.png',fullPage:true})
   await page.getByRole('button',{name:'Voltar às oportunidades',exact:true}).click();await expect(page.getByRole('heading',{name:'Jornada comercial',exact:true})).toBeVisible()
+  await expect(page.getByRole('button',{name:'Atendimento digital fictício',exact:true})).toBeFocused()
   await page.getByRole('button',{name:'Pipeline',exact:true}).click();await expect(page.getByText('Carregando oportunidades…',{exact:true})).toBeHidden();fs.mkdirSync('.impeccable/review',{recursive:true})
   for(const [width,theme,name] of [[1440,'light','desktop'],[390,'dark','mobile'],[1440,'dark','desktop-dark'],[390,'light','mobile-light']]){await page.setViewportSize({width,height:1000});await page.evaluate(t=>document.documentElement.dataset.theme=t,theme);await page.evaluate(()=>document.fonts.ready);await page.screenshot({path:'.impeccable/review/'+name+'.png',fullPage:true});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)}
  }finally{await f.cleanup()}
