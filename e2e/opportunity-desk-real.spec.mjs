@@ -1,6 +1,8 @@
 import {test,expect} from '@playwright/test'
 import {operationalFixture,checked} from './helpers/operational-fixture.mjs'
 import {sql} from './helpers/local-db.mjs'
+import fs from 'node:fs'
+import {randomUUID} from 'node:crypto'
 test.skip(process.env.HUB_REAL_E2E!=='1','Somente Supabase local')
 test('Mesa comercial: cadastro curto, contexto, rascunho, diagnóstico, celular e temas',async({page})=>{
  const f=await operationalFixture();try{
@@ -10,11 +12,21 @@ test('Mesa comercial: cadastro curto, contexto, rascunho, diagnóstico, celular 
   await page.getByRole('button',{name:'Nova oportunidade',exact:true}).click();const dialog=page.getByRole('dialog');await dialog.getByLabel('Cadastrar uma nova empresa').check();await dialog.getByLabel('Nome da empresa').fill('Jornada navegável · fictícia');await dialog.getByLabel('Nome da negociação').fill('Atendimento digital fictício');await dialog.getByRole('button',{name:'Criar oportunidade',exact:true}).click();await expect(dialog).toHaveCount(0)
   await expect(page.getByRole('heading',{name:'Atendimento digital fictício',exact:true})).toBeVisible();await page.getByLabel('Observação relevante').fill('Rascunho mantido sem obrigação de registrar cada contato');await page.getByRole('tab',{name:'Diagnóstico e soluções',exact:true}).click();await page.getByRole('tab',{name:'Negociação',exact:true}).click();await expect(page.getByLabel('Observação relevante')).toHaveValue('Rascunho mantido sem obrigação de registrar cada contato')
   await page.getByRole('button',{name:'Salvar negociação',exact:true}).click();await expect(page.getByLabel('Observação relevante')).toHaveValue('')
-  await page.getByRole('button',{name:'Salvar diagnóstico',exact:true}).click();await dialog.getByLabel('Resumo do diagnóstico').fill('Diagnóstico fictício sem score obrigatório');await dialog.getByRole('button',{name:'Salvar diagnóstico',exact:true}).click();await expect(dialog).toHaveCount(0)
+  await page.getByRole('button',{name:'Outras ações da negociação',exact:true}).click();await page.getByRole('button',{name:'Salvar diagnóstico',exact:true}).click();await dialog.getByLabel('Resumo do diagnóstico').fill('Diagnóstico fictício sem score obrigatório');await dialog.getByRole('button',{name:'Salvar diagnóstico',exact:true}).click();await expect(dialog).toHaveCount(0)
   await page.getByRole('tab',{name:'Diagnóstico e soluções',exact:true}).click();await expect(page.getByText('Diagnóstico fictício sem score obrigatório',{exact:true})).toBeVisible()
   await page.setViewportSize({width:390,height:844});await page.screenshot({path:'test-results/jornada-mobile-claro.png',fullPage:true});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)
   await page.evaluate(()=>{document.documentElement.dataset.theme='dark';localStorage.setItem('decifaz-theme','dark')});await page.screenshot({path:'test-results/jornada-mobile-escuro.png',fullPage:true})
   await page.setViewportSize({width:1440,height:1000});await page.screenshot({path:'test-results/jornada-desktop-escuro.png',fullPage:true})
   await page.getByRole('button',{name:'Voltar às oportunidades',exact:true}).click();await expect(page.getByRole('heading',{name:'Jornada comercial',exact:true})).toBeVisible()
+  await page.getByRole('button',{name:'Pipeline',exact:true}).click();await expect(page.getByText('Carregando oportunidades…',{exact:true})).toBeHidden();fs.mkdirSync('.impeccable/review',{recursive:true})
+  for(const [width,theme,name] of [[1440,'light','desktop'],[390,'dark','mobile'],[1440,'dark','desktop-dark'],[390,'light','mobile-light']]){await page.setViewportSize({width,height:1000});await page.evaluate(t=>document.documentElement.dataset.theme=t,theme);await page.evaluate(()=>document.fonts.ready);await page.screenshot({path:'.impeccable/review/'+name+'.png',fullPage:true});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)}
+ }finally{await f.cleanup()}
+})
+
+test('Retomar contato a partir do histórico abre negociação e posiciona o contexto obrigatório',async({page})=>{
+ const f=await operationalFixture();try{
+  sql(`insert into hub_private.journey_settings values('${f.workspace}',true)`)
+  await checked(f.owner.client.rpc('hub_save_opportunity',{w:f.workspace,o:null,expected_revision:null,operation_id:randomUUID(),body:{company_id:f.prospect,title:'Retomada contextual fictícia',status:'paused',reason:'Aguardar novo momento fictício'}}))
+  await page.addInitScript(s=>localStorage.setItem('sb-127-auth-token',JSON.stringify(s)),f.owner.session);await page.goto('/');await page.getByRole('navigation').getByRole('button',{name:'Triagem comercial',exact:true}).click();await page.getByRole('button',{name:'Retomada contextual fictícia',exact:true}).click();await page.getByRole('tab',{name:'Histórico',exact:true}).click();await page.getByRole('button',{name:'Retomar contato',exact:true}).click();await expect(page.getByRole('tab',{name:'Negociação',exact:true})).toHaveAttribute('aria-selected','true');await expect(page.getByLabel('Contexto da retomada')).toBeFocused();await page.getByLabel('Contexto da retomada').fill('Cliente retomou interesse por outra necessidade fictícia');await page.getByRole('button',{name:'Salvar retomada',exact:true}).click();await expect(page.getByRole('button',{name:'Retomar contato',exact:true})).toHaveCount(0)
  }finally{await f.cleanup()}
 })

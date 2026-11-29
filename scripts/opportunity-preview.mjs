@@ -1,0 +1,14 @@
+import {chromium,expect} from '@playwright/test'
+import fs from 'node:fs'
+const origin=process.env.HUB_HML_PREVIEW_URL,password=process.env.HUB_HML_REVIEW_PASSWORD,sha=process.env.HUB_HML_EXPECTED_SHA
+if(!/^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(origin??'')||!password||!sha)throw Error('Prévia isolada e protegida obrigatória')
+const browser=await chromium.launch();fs.mkdirSync('.validation/opportunity-external',{recursive:true})
+try{for(const [persona,width,theme] of [['admin',1440,'light'],['admin',390,'dark'],['comercial',390,'light']]){
+ const c=await browser.newContext({locale:'pt-BR',viewport:{width,height:1000},timezoneId:'America/Fortaleza'}),p=await c.newPage();try{
+  expect((await c.request.get(origin+'/__supabase/rest/v1/hub_leads')).status()).toBe(401);await p.goto(origin);await p.getByLabel('Senha de revisão').fill(password);await p.getByRole('button',{name:'Entrar na homologação',exact:true}).click();const health=await(await c.request.get(origin+'/__health')).json();expect(health.candidate).toBe(sha);expect(health.isolated).toBe(true)
+  await p.goto(origin+'/__review/persona/'+persona);await expect(p.getByRole('heading',{name:'Fila de ações',exact:true})).toBeVisible();await p.evaluate(t=>document.documentElement.dataset.theme=t,theme)
+  const menu=p.getByRole('button',{name:'Abrir navegação',exact:true});if(await menu.isVisible())await menu.click();await p.getByRole('navigation').getByRole('button',{name:'Triagem comercial',exact:true}).click();await expect(p.getByRole('heading',{name:'Jornada comercial',exact:true})).toBeVisible();await p.getByRole('button',{name:'Pipeline',exact:true}).click();await p.screenshot({path:`.validation/opportunity-external/pipeline-${persona}-${width}-${theme}.png`,fullPage:true})
+  await p.getByRole('button',{name:'Proposta aprovada para formalizar · fictícia',exact:true}).click();await p.getByRole('tab',{name:'Propostas e contratos',exact:true}).click();await expect(p.getByText('Versão aprovada disponível.',{exact:false})).toBeVisible();if(persona==='comercial'){await expect(p.getByRole('button',{name:'Formalizar contratação',exact:true})).toHaveCount(0);await expect(p.locator('main')).not.toContainText('Condição reservada inteiramente fictícia')}
+  await p.screenshot({path:`.validation/opportunity-external/negociacao-${persona}-${width}-${theme}.png`,fullPage:true});expect(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true)
+ }finally{await c.close()}
+}fs.writeFileSync('.validation/opportunity-external/result.json',JSON.stringify({sha,externalRunner:true,isolated:true,protectedApi:true,admin:true,commercial:true,mobileEmulated:true,passed:true}));console.log('Jornada do candidato conferida em runner externo, protegida e sem produção.')}finally{await browser.close()}

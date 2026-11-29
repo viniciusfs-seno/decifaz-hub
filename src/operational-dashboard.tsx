@@ -20,7 +20,7 @@ export function OperationalDashboard({data,entries,projects,finance,financial,er
  const showFinance=(received:boolean)=>{
   if(!billing)return
   const rows=received?billing.scope.receipts.filter(r=>!r.reversed_at):billing.scope.forecasts
-  setDetail({label:(received?'Receita recebida':'Receita prevista')+' · '+month,rows:rows.map((r,i)=>({id:r.proposal_id+'-'+i,title:projects.find(p=>p.proposal_id===r.proposal_id)?.approved.title??'Projeto',detail:r.kind+' · '+money(r.amount)+' · '+dateLabel('received_on' in r?r.received_on:r.due_on),project:r.proposal_id}))})
+  setDetail({label:(received?'Receita recebida':'Receita prevista')+' · '+month,rows:rows.map((r,i)=>({id:r.proposal_id+'-'+i,title:projects.find(p=>p.proposal_id===r.proposal_id)?.approved.title??data.proposals.find(p=>p.id===r.proposal_id)?.title??'Contrato / proposta',detail:r.kind+' · '+money(r.amount)+' · '+dateLabel('received_on' in r?r.received_on:r.due_on),...(projects.some(p=>p.proposal_id===r.proposal_id)?{project:r.proposal_id}:{lead:data.proposals.find(p=>p.id===r.proposal_id)?.leadId})}))})
  }
  const cards=[
   {Icon:Users,label:'Estabelecimentos',value:data.leads.length,help:'Abrir o CRM do espaço',action:()=>listLeads('Estabelecimentos')},

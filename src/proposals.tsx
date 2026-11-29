@@ -1,6 +1,6 @@
 import {WorkflowForm} from './workflow-form'
 import {ProposalSteps} from './proposal-steps'
-import {useState} from 'react'
+import {useState,type ReactNode} from 'react'
 import {useViewState} from './view-state'
 import type {Solution} from './shared-catalog'
 import {FileText,Plus} from 'lucide-react'
@@ -19,7 +19,7 @@ export function Proposals({data,add,open}:{data:Data;add:()=>void;open:(id:strin
  </Page>
 }
 
-export function ProposalEditor({data,item,leadId='',meetingId='',save,close,open,project,projectExists,readOnly=false,financial=true,canSetPrices=financial,canAccept=true,catalog,channel}:{channel?:{value:string;onChange:(v:string)=>void};catalog?:Solution[];data:Data;item?:Proposal;leadId?:string;meetingId?:string;save:(p:Proposal,decision?:ProposalDecision)=>boolean|Promise<boolean>;close:()=>void;open:(id:string)=>void;project?:(p:Proposal)=>void;projectExists?:(id:string)=>boolean;readOnly?:boolean;financial?:boolean;canSetPrices?:boolean;canAccept?:boolean}){
+export function ProposalEditor({data,item,leadId='',meetingId='',save,close,open,project,projectExists,readOnly=false,financial=true,canSetPrices=financial,canAccept=true,catalog,channel,notice}:{notice?:ReactNode;channel?:{value:string;onChange:(v:string)=>void};catalog?:Solution[];data:Data;item?:Proposal;leadId?:string;meetingId?:string;save:(p:Proposal,decision?:ProposalDecision)=>boolean|Promise<boolean>;close:()=>void;open:(id:string)=>void;project?:(p:Proposal)=>void;projectExists?:(id:string)=>boolean;readOnly?:boolean;financial?:boolean;canSetPrices?:boolean;canAccept?:boolean}){
  const [p,set]=useState<Proposal>(item??{id:'',leadId,meetingId,title:'',services:[],scope:'',setup:0,monthly:0,terms:'',validity:day(14),version:1,status:'Rascunho'})
  const [amount,setAmount]=useState(String(p.setup??0))
  const [monthly,setMonthly]=useState(String(p.monthly??0))

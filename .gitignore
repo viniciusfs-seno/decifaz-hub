@@ -18,3 +18,4 @@ dist/
 /blob-report/
 /test-artifacts/
 /.impeccable/config.local.json
+/.impeccable/review/

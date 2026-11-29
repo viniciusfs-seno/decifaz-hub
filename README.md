@@ -1,5 +1,11 @@
 # Decifaz Hub
 
+Em revisão, sem publicação: [jornada comercial por oportunidade](docs/jornada-comercial.md).
+Triagem reúne seleção/cadastro da empresa, negociação flexível, diagnóstico,
+reuniões, versões de proposta e formalização administrativa com documento privado.
+Uma empresa pode negociar outro serviço sem reabrir seu contrato anterior.
+[Migrações, ativação por espaço e recuperação](docs/publicacao-jornada-comercial.md).
+
 Rotina comercial em revisão: [regularização assistida, avisos comerciais internos e métricas verificáveis](docs/rotina-comercial-confiavel.md). A fila exige confirmação explícita; avisos usam o agendador existente; métricas distinguem dados sem cobertura de valores zero. As migrações 20261125040000–060000 ficam restritas à homologação até aprovação dos respectivos PRs. E-mail continua desligado.
 
 Portal de trabalho compartilhado da Decifaz para a rotina comercial, contratos, projetos, reuniões e obrigações internas. React, TypeScript e Vite na Vercel; Supabase Auth, PostgreSQL, RLS e Edge fornecem persistência e autorização por espaço e papéis cumulativos.
