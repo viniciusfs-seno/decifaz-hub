@@ -1,12 +1,14 @@
 # Decifaz Hub
 
-Em revisão, sem publicação: [jornada comercial por oportunidade](docs/jornada-comercial.md).
+Ferramentas de design: [configuração reproduzível do Impeccable](docs/impeccable-configuracao.md), incluindo hooks em worktrees Windows e conferência do índice sem alterar a identidade visual.
+
+Publicada e ativada em 29/11/2026: [jornada comercial por oportunidade](docs/jornada-comercial.md).
 Triagem reúne seleção/cadastro da empresa, negociação flexível, diagnóstico,
 reuniões, versões de proposta e formalização administrativa com documento privado.
 Uma empresa pode negociar outro serviço sem reabrir seu contrato anterior.
 [Migrações, ativação por espaço e recuperação](docs/publicacao-jornada-comercial.md).
 
-Rotina comercial em revisão: [regularização assistida, avisos comerciais internos e métricas verificáveis](docs/rotina-comercial-confiavel.md). A fila exige confirmação explícita; avisos usam o agendador existente; métricas distinguem dados sem cobertura de valores zero. As migrações 20261125040000–060000 ficam restritas à homologação até aprovação dos respectivos PRs. E-mail continua desligado.
+Rotina comercial publicada: [regularização assistida, avisos comerciais internos e métricas verificáveis](docs/rotina-comercial-confiavel.md). A fila exige confirmação explícita; avisos usam o agendador existente; métricas distinguem dados sem cobertura de valores zero. [Migrações, deployments, checks e recuperação](docs/publicacao-comercial-2026-11-29.md). E-mail continua desligado.
 
 Portal de trabalho compartilhado da Decifaz para a rotina comercial, contratos, projetos, reuniões e obrigações internas. React, TypeScript e Vite na Vercel; Supabase Auth, PostgreSQL, RLS e Edge fornecem persistência e autorização por espaço e papéis cumulativos.
 
@@ -100,7 +102,7 @@ Para continuar no editor, consulte o [guia de VS Code e prompt de continuidade](
 
 ## Prioridades dos sócios
 
-Tela por link segue em homologação no PR #40, sem publicação: [fluxo e diagnóstico](docs/compartilhamento-tela.md), [revisão final, limites e preparação dos segredos na Edge](docs/revisao-publicacao-tela.md). A prova de relay do SHA62ebd6e está preservada com capturas e hashes do código. Áudio útil e região permanente continuam pendentes; chamada externa permanece disponível. Os avisos internos #42/#43 são independentes da transmissão.
+Tela por link foi publicada como experimental no PR #40: [fluxo e diagnóstico](docs/compartilhamento-tela.md), [limites e configuração privada](docs/revisao-publicacao-tela.md). As evidências históricas de relay permanecem preservadas. Áudio está desativado e não homologado; região permanente continua pendente. Chamada externa permanece disponível. Os avisos internos funcionam independentemente da transmissão.
 
 
 - [Central de vencimentos e preferências](docs/central-vencimentos.md): recorte autorizado, pagamento na origem, reagendamento com motivo e avisos pessoais. Publicada pelos PRs #42/#43, com geração interna no servidor, e-mail desligado e sem dependência da transmissão do PR #40.
@@ -124,7 +126,7 @@ Central, preferências e processamento sem navegador: [roteiro funcional, config
 
 Publicação futura com **somente avisos internos e e-mail desligado**: [roteiro único #42 → #43](docs/publicacao-avisos.md).
 
-Perfil econômico de tela por link (#40, rascunho): sessão5min, uma sessão simultânea no Hub/um espectador, captura até1280×720/5FPS e encoder até256kbit/s com leitura dos controles aceitos. Áudio não homologado/desativado. Homologação e limites em [compartilhamento de tela](docs/compartilhamento-tela.md); sem ativação em produção.
+Perfil econômico de tela por link (#40, experimental): sessão5min, uma sessão simultânea no Hub/um espectador, captura até1280×720/5FPS e encoder até256kbit/s com leitura dos controles aceitos. Áudio não homologado/desativado. Homologação, dependências e limites em [compartilhamento de tela](docs/compartilhamento-tela.md). Controles do navegador não garantem um limite global de consumo do provedor.
 
 Revisão financeira semanal em desenvolvimento: [fluxo, métricas, permissões e publicação](docs/revisao-financeira-semanal.md). Integrada à semana operacional, sem pagamentos automáticos.
 ## Confiabilidade da revisão financeira (PR #44 publicado)
@@ -137,4 +139,4 @@ Posição atual separada de fotografias completas e imutáveis, detalhes paginad
 
 ## Melhorias comerciais em homologação
 
-As 14 melhorias comerciais incluem classificações por identificador, municípios IBGE, CEP opcional, telefone brasileiro/internacional, verificação cadastral, presença digital com evidências e registro transacional de interações e acompanhamentos: [matriz, fluxos e publicação/recuperação](docs/melhorias-comerciais.md). Pilha #47 → #48 → #49 em rascunho; nenhuma ativação em produção nesta rodada.
+As 14 melhorias comerciais incluem classificações por identificador, municípios IBGE, CEP opcional, telefone brasileiro/internacional, verificação cadastral, presença digital com evidências e registro transacional de interações e acompanhamentos: [matriz, fluxos e publicação/recuperação](docs/melhorias-comerciais.md). Pilha #47 → #48 → #49 já integrada; a publicação posterior de #50 → #55 está registrada separadamente.

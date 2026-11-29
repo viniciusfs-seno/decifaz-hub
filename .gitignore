@@ -19,3 +19,6 @@ dist/
 /test-artifacts/
 /.impeccable/config.local.json
 /.impeccable/review/
+/.impeccable/hook.cache.json
+/.agents/skills/
+/.codex/hooks.json

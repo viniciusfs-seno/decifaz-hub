@@ -1,5 +1,7 @@
 # Publicação futura da rotina comercial
 
+Atualização: #50 → #52 publicados em 29/11/2026, avisos internos comerciais ativados e e-mail desligado. [Registro da publicação integrada](publicacao-comercial-2026-11-29.md). O texto seguinte registra a preparação histórica e a recuperação.
+
 Somente revisão nesta rodada: #50 → #51 → #52 em rascunho. Nenhuma destas migrações foi aplicada remotamente. E-mail permanece desligado. Não usar `db push` com toda a pilha sem conferir exatamente as migrações pendentes.
 
 ## Fases e pontos de verificação

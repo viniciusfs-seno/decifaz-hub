@@ -1,5 +1,7 @@
 # Jornada comercial por oportunidade
 
+Atualização de 29/11/2026: #53 → #55 publicados e mesa ativada após a homologação. [Registro da publicação](publicacao-comercial-2026-11-29.md). As notas de rascunho abaixo preservam o contexto da implementação.
+
 Entrega em rascunho sobre #50 → #51 → #52. Main conferida em 29/11/2026: `383db746`. Nenhuma migração remota, merge ou publicação desta entrega está autorizada. Não alterar registros reais, e-mail ou transmissão experimental.
 
 ## Decisões aprovadas
