@@ -1,3 +1,4 @@
+import {readCompatible} from './compatible-query'
 import {digitalPayload} from './digital-assessment'
 import {commercialProfileKeys} from './commercial-classifications'
 import {allRows} from './load-all'
@@ -9,7 +10,7 @@ type Profile = Partial<Pick<Lead, 'contact' | 'contactInfo' | 'origin' | 'verifi
 export type PilotLead = {id:string; name:string; segment:string; city:string; notes:string; stage:Stage; profile:Profile; created_at:string;revision?:number}
 export const leadColumns = 'id,name,segment,city,notes,stage,profile,created_at,revision'
 export type TriageRow = {lead_id:string; record:Omit<Triage,'leadId'|'scores'|'completed'>; scores:Triage['scores']; completed:boolean}
-type MeetingRow = {commercial_result?:Meeting['commercial_result'];project_id:string|null;contract_id:string|null;revision:number;id:string; lead_id:string; meeting_on:string; state:Meeting['state']; record:Omit<Meeting,'id'|'leadId'|'date'|'state'>}
+type MeetingRow = {opportunity_id?:string;starts_at?:string;commercial_result?:Meeting['commercial_result'];project_id:string|null;contract_id:string|null;revision:number;id:string; lead_id:string; meeting_on:string; state:Meeting['state']; record:Omit<Meeting,'id'|'leadId'|'date'|'state'>}
 export type PilotMetrics = {funnel:Partial<Record<Stage,number>>; priorities:Partial<Record<'A'|'B'|'C',number>>; scheduled:number; diagnosed:number; pending:number; overdue:number}
 
 export function fullLead({profile,created_at,...lead}:PilotLead):Lead {
@@ -23,10 +24,9 @@ export function fullTriage(row:TriageRow):Triage {
 }
 
 export async function loadMeetings(client:SupabaseClient, workspace:string, lead?:string) {
- const query=client.from('hub_meetings').select('id,lead_id,meeting_on,state,record,project_id,contract_id,revision,commercial_result')
-  .eq('workspace_id',workspace)
- const {data,error}=await allRows((lead?query.eq('lead_id',lead):query).order('meeting_on',{ascending:false}).order('id').returns<MeetingRow[]>())
- return {data:data?.map((row):Meeting=>({...row.record,commercial_result:row.commercial_result??undefined,id:row.id,leadId:row.lead_id,date:row.meeting_on,state:row.state,projectId:row.project_id??undefined,contractId:row.contract_id??undefined,revision:row.revision})),error}
+ const read=(columns:string)=>{const query=client.from('hub_meetings').select(columns).eq('workspace_id',workspace);return allRows((lead?query.eq('lead_id',lead):query).order('meeting_on',{ascending:false}).order('id').returns<MeetingRow[]>())}
+ const {data,error}=await readCompatible(()=>read('id,lead_id,meeting_on,state,record,project_id,contract_id,revision,commercial_result,opportunity_id,starts_at'),()=>read('id,lead_id,meeting_on,state,record'))
+ return {data:data?.map((row):Meeting=>({...row.record,opportunityId:row.opportunity_id,startsAt:row.starts_at,commercial_result:row.commercial_result??undefined,id:row.id,leadId:row.lead_id,date:row.meeting_on,state:row.state,projectId:row.project_id??undefined,contractId:row.contract_id??undefined,revision:row.revision})),error}
 }
 
 export async function loadMetrics(client:SupabaseClient, workspace:string) {
@@ -52,13 +52,13 @@ export function saveMeeting(client:SupabaseClient, workspace:string, meeting:Mee
  })
 }
 
-type ProposalRow = {id:string; lead_id:string; series_id:string; version:number; meeting_id:string|null; status:string;
+type ProposalRow = {opportunity_id?:string;id:string; lead_id:string; series_id:string; version:number; meeting_id:string|null; status:string;
  record:Omit<Proposal,'id'|'leadId'|'seriesId'|'version'|'meetingId'|'status'>}
 
 export async function loadProposals(client:SupabaseClient, workspace:string, series?:string) {
- const query=client.from('hub_proposals_visible').select('id,lead_id,series_id,version,meeting_id,status,record').eq('workspace_id',workspace)
- const {data,error}=await allRows((series?query.eq('series_id',series):query).order('version',{ascending:false}).order('id').returns<ProposalRow[]>())
- return {error,data:data?.map((row):Proposal=>({...row.record,id:row.id,leadId:row.lead_id,seriesId:row.series_id,
+ const read=(columns:string)=>{const query=client.from('hub_proposals_visible').select(columns).eq('workspace_id',workspace);return allRows((series?query.eq('series_id',series):query).order('version',{ascending:false}).order('id').returns<ProposalRow[]>())}
+ const {data,error}=await readCompatible(()=>read('id,lead_id,series_id,version,meeting_id,status,record,opportunity_id'),()=>read('id,lead_id,series_id,version,meeting_id,status,record'))
+ return {error,data:data?.map((row):Proposal=>({...row.record,opportunityId:row.opportunity_id,id:row.id,leadId:row.lead_id,seriesId:row.series_id,
   version:row.version,meetingId:row.meeting_id??undefined,status:row.status}))}
 }
 

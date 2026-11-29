@@ -23,3 +23,27 @@ O registro de empresa permanece compartilhado. Alterar contato ou endereço não
 Somente contêiner local `supabase_db_decifaz-hub-e2e`; não reinicializar uma pilha usada por prévia. `node scripts/opportunity-local-migrations.mjs 20261129010000` aplica apenas a migração indicada, sem reset. `node scripts/local-validation.mjs opportunities-real.spec.mjs --workers=1` cobre legado, duas negociações, uma empresa já ganha, reenvio, concorrência, retomada, auditoria, atividade/follow-up, RLS, isolamento e desativação.
 
 Publicação futura: expansão de oportunidades → frontend compatível da jornada → formalização/documentos/financeiro. Conferir inventário remoto por leitura e dry-run exclusivo a cada fase. Recuperação do frontend mantém expansão, referências e auditoria; os comandos antigos continuam apontando ao legado, sem mesclar novas oportunidades. Não excluir oportunidades, revogar histórico nem restaurar JSONs financeiros brutos. Matriz de transições, migrações seguintes e evidências são completadas na pilha integrada antes da revisão.
+# Mesa contextual (segunda entrega)
+
+`20261129020000` acrescenta os comandos de diagnóstico, reunião e proposta com
+controle da revisão da oportunidade e recibo de idempotência. Cada empresa pode
+ter negociações independentes. O cadastro inicial pede apenas empresa e nome da
+negociação; etapa e situação não exigem percorrer um roteiro obrigatório.
+
+As abas mantêm seus painéis e rascunhos montados. O diagnóstico resumido não exige
+score; classificação definitiva continua exigindo os sete critérios. Reuniões
+reutilizam roteiro, apresentação limpa e acompanhamento transacional existentes.
+Novo agendamento exige horário de Fortaleza; horários antigos não são inventados.
+
+Propostas usam a mesma série e as mesmas versões existentes. Comercial envia
+apenas escopo; valores e condições permanecem no servidor. Aceite exige
+Administração e abre formalização, sem marcar a empresa como ganha nem abrir
+projeto automaticamente. A nova mesa fica desligada por espaço até a integração
+da formalização. `hub_private.journey_settings` não é gravável pelo aplicativo.
+
+Validação local: `node scripts/local-validation.mjs opportunities-real.spec.mjs
+opportunity-journey-real.spec.mjs opportunity-desk-real.spec.mjs`. Os cenários
+cobrem legado, negociações simultâneas, conflitos, idempotência, diagnóstico sem
+score, reunião/ata única, acompanhamento, preço protegido, aceite administrativo,
+isolamento e navegação móvel. Produção não foi alterada.
+
