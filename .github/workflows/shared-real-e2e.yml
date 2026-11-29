@@ -104,7 +104,32 @@ jobs:
         run: node scripts/commercial-upgrade-validation.mjs --reset-local-fixtures
       - name: Ensaiar rotina comercial e recuperação com o frontend anterior
         run: node scripts/routine-upgrade-validation.mjs --reset-local-fixtures
+      - if: always()
+        run: supabase stop --no-backup
+
+  opportunity-upgrade:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.0.0
+      - run: npm ci
+      - run: node scripts/start-local-stack.mjs
       - name: Ensaiar oportunidades e formalização sobre a base do PR 52
         run: node scripts/opportunity-upgrade-validation.mjs --reset-local-fixtures
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: oportunidade-expansao-recuperacao
+          path: .validation/opportunity-upgrade-result.json
+          retention-days: 14
       - if: always()
         run: supabase stop --no-backup

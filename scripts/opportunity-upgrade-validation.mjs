@@ -16,7 +16,12 @@ try{
   const before=digest();fs.copyFileSync('supabase/migrations/'+filename,join(phase,'supabase/migrations',filename));const dry=cli(['db','push','--local','--skip-vault','--dry-run','--yes','--workdir',phase,'--output-format','stream-json']),pending=[...new Set(dry.match(/2026\d{10}(?=_)/g)??[])];if(pending.length!==1||pending[0]!==filename.slice(0,14))throw Error('Migração não exclusiva');cli(['db','push','--local','--skip-vault','--yes','--workdir',phase]);if(digest()!==before)throw Error('Registros, papéis, revisão ou pagamentos anteriores alterados');sql("notify pgrst,'reload schema'")
   const lead=await checked(f.owner.client.from('hub_leads').select('*').eq('id',f.prospect).single());if((await checked(f.owner.client.rpc('hub_save_lead',{w:f.workspace,l:f.prospect,expected_revision:lead.revision,body:{name:lead.name,notes:'Recuperação com frontend anterior fictício'}}))).status!=='saved')throw Error('Frontend anterior incompatível')
   if((await f.restricted.client.from('hub_proposals').select('record').eq('workspace_id',f.workspace)).error?.code!=='42501')throw Error('Revogação financeira perdida')
-  if(filename.slice(0,14)>='20261129020000'&&(await checked(f.owner.client.rpc('hub_journey_enabled',{w:f.workspace})))!==false)throw Error('Nova mesa ativada antes da homologação');results.push({migration:filename,preserved:true,previousFrontend:true})
+  if(filename.slice(0,14)>='20261129020000'){
+   const gate=await f.owner.client.rpc('hub_journey_enabled',{w:f.workspace})
+   // false is the required successful result here, not a refused write.
+   if(gate.error||gate.data!==false)throw Error('Falha na leitura da ativação ou nova mesa ativada antes da homologação')
+  }
+  results.push({migration:filename,preserved:true,previousFrontend:true})
  }
  fs.writeFileSync('.validation/opportunity-upgrade-result.json',JSON.stringify({baseline,candidate:run('git',['rev-parse','HEAD']).trim(),results,passed:true}));console.log('Expansão da jornada preservou dados, revisões e permissões; recuperação anterior compatível com mesa desligada.')
 }finally{if(f)await f.cleanup();cli(['db','reset','--local','--no-seed','--yes'])}

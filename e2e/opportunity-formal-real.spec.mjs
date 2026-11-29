@@ -46,6 +46,7 @@ test('Navegador: duas sessões revisam conflito e formalizam com PDF sem recadas
 
 test('Pipeline e CSV: recorte completo, valores negados e conversão sem inventar histórico legado',async()=>{
  const f=await operationalFixture();try{
+  const gate=await f.owner.client.rpc('hub_journey_enabled',{w:f.workspace});expect(gate.error).toBeNull();expect(gate.data).toBe(false)
   sql(`insert into hub_opportunities(workspace_id,lead_id,title) select '${f.workspace}','${f.prospect}','Oportunidade fictícia '||n from generate_series(1,61)n`)
   const page=await checked(f.restricted.client.rpc('hub_opportunities_page',{w:f.workspace,q:'Oportunidade fictícia'}));expect(page.total).toBe(61);expect(page.rows).toHaveLength(25)
   const csv=await checked(f.restricted.client.rpc('hub_opportunity_export',{w:f.workspace,q:'Oportunidade fictícia'}));expect(csv).toHaveLength(61);expect(csv.every(x=>x.potential_setup===null&&x.potential_monthly===null)).toBe(true)
