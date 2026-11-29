@@ -23,5 +23,12 @@
         "reason": "Agent: DESIGN.md line 128 specifies Inter for controls, reading, tables and numbers and forbids adding a family only to change hierarchy; src/style.css uses the documented local font assets."
       }
     ]
+  },
+  "hook": {
+    "enabled": true,
+    "limits": {
+      "maxFindings": 5,
+      "maxChars": 8000
+    }
   }
 }

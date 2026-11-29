@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-21T09:30:28.538Z",
+  "generatedAt": "2026-11-29T19:06:09.916Z",
   "title": "Design System: Decifaz Hub",
   "extensions": {
     "colorMeta": {
@@ -501,6 +501,16 @@
         "displayName": "Indicador secundário",
         "purpose": "Indicadores no bloco recolhível do Dashboard."
       }
+    },
+    "source": {
+      "designSha256": "215372b5ab11760f0e27a2ccb30a6fb181c7967209350de34168814f53a2538c",
+      "files": [
+        "src/style.css",
+        "src/shared-workspace.css",
+        "src/workbench.css",
+        "src/ui.tsx",
+        "src/portal-patterns.tsx"
+      ]
     }
   },
   "components": [

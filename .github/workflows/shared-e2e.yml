@@ -203,6 +203,8 @@ jobs:
       - run: npm ci
       - run: node scripts/security-review.mjs
       - run: npm run check
+      - name: Conferir índice de design versionado
+        run: node scripts/refresh-design-sidecar.mjs --check
       - run: npm test
       - run: npm run build
       - run: bash scripts/prepare-browser-deps.sh

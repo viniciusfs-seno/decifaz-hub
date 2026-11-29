@@ -1,6 +1,6 @@
 # Publicação e recuperação da jornada comercial
 
-**Preparado para revisão. Não executar remotamente nesta rodada.**
+**Publicado em 29/11/2026 após autorização.** Consulte o [registro de migrações, merges, deployments e ativação](publicacao-comercial-2026-11-29.md). O roteiro abaixo preserva a sequência de preparação e recuperação.
 
 Base da pilha: #50 → #51 → #52, ainda em rascunho na conferência inicial.
 As entregas desta rodada vêm depois: oportunidades → mesa contextual → formalização.
