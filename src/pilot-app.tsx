@@ -1,3 +1,4 @@
+import {OpportunityDesk} from './opportunity-desk'
 import type {RegularizationField} from './regularization'
 import {CommercialInteraction,interactionResults} from './commercial-interaction'
 import {CommercialMetrics,CommercialPulse} from './commercial-metrics'
@@ -203,6 +204,9 @@ function SharedCrm(){
  const [loadedLead,setLoadedLead]=useState('')
  const [revision,reload]=useState(0)
  const people=useWorkspacePeople(client!,workspace,revision)
+ const [journeyConfig,setJourneyConfig]=useState({workspace:'',enabled:false})
+ const journeyEnabled=journeyConfig.workspace===workspace&&journeyConfig.enabled
+ useEffect(()=>{let current=true;if(workspace)void client!.rpc('hub_journey_enabled',{w:workspace}).then(r=>{if(current&&!r.error)setJourneyConfig({workspace,enabled:r.data===true})});return()=>{current=false}},[workspace,revision])
  const classifications=useCommercialClassifications(client!,workspace,revision)
  const internal=useInternalFinance(client!,workspace,can(role,'finance'),revision)
  const [billId,setBillId]=useState(''),[contractRows,setContractRows]=useState<Contract[]>([])
@@ -427,10 +431,11 @@ function SharedCrm(){
    {page==='revisao'&&<WeeklyClosure financial={can(role,'finance')?week=><FinancialWeek key={workspace+String(can(role,'finance'))+week} client={client!} workspace={workspace} week={week} revision={revision} people={people} saved={()=>reload(v=>v+1)} open={(kind,id,date)=>{if(kind==='bill'){setBillId(id);go('obrigacoes')}else{setReportMonth(date.slice(0,7));go('financeiro')}}}/>:undefined} revision={revision} client={client!} workspace={workspace} admin={administrator} leads={commercialData.leads} tasks={allActivities} onSaved={()=>reload(v=>v+1)} openLead={openLead}/>}
    {page==='indicadores'&&<ManagementIndicators history={filter=><><CommercialMetrics client={client!} workspace={workspace} filter={filter} revision={revision} openLead={openLead}/><ManagementHistory client={client!} workspace={workspace} filter={filter} financial={can(role,'finance')} revision={revision}/></>} data={commercialData} projects={projects} tasks={allActivities} forecasts={finance?.[0].data??[]} receipts={finance?.[1].data??[]} financial={can(role,'finance')&&!!finance} openLead={openLead} openProject={openProject}/>}
    {page==='revisao'&&<OperationalReview data={commercialData} projects={projects} activities={allActivities} busy={busy} allowed={kind=>can(role,kind==='project'?'projects':'commercial',true)} openLead={openLead} openProject={openProject} openProposal={id=>setProposalModal({id})} save={(origin,title,owner,due)=>write(()=>client!.rpc('hub_review_action',{w:workspace,k:origin.kind,s:origin.id,t:title,o:owner,d:due}))}/>}
-   {page==='central'&&<CommercialCenter key={workspace} client={client!} workspace={workspace} revision={revision}
+   {journeyEnabled&&['triagem','central','prospeccao'].includes(page)&&!showForm&&<OpportunityDesk key={workspace} client={client!} workspace={workspace} revision={revision} people={people} classifications={classifications.items} catalog={catalog} editable={can(role,'commercial',true)} admin={administrator} financial={can(role,'finance')} openCompany={openLead} changed={changed}/>}
+   {page==='central'&&!journeyEnabled&&<CommercialCenter key={workspace} client={client!} workspace={workspace} revision={revision}
     leads={commercialData.leads} meetings={proposalMeetings}
     openLead={openLead} openProject={openProject}/>}
-   {page==='prospeccao'&&<ProspectingQueue data={commercialData} tasks={allActivities} open={openLead}/>}
+   {page==='prospeccao'&&!journeyEnabled&&<ProspectingQueue data={commercialData} tasks={allActivities} open={openLead}/>}
    {page==='importacao'&&<LeadImport key={workspace} client={client!} workspace={workspace} allowed={can(role,'commercial',true)} saved={changed}/>}
    {page==='catalogo'&&<><SharedCatalog items={catalog} admin={administrator} save={async draft=>{const r=await client!.rpc('hub_save_solution',{w:workspace,i:draft.id??null,n:draft.name,c:draft.category,d:draft.description,items:draft.scope_items?.filter(s=>s.trim()),enabled:draft.active,expected_revision:draft.revision??null});if(r.error)return;reload(v=>v+1);return r.data}}/>{administrator&&<ClassificationMaintenance client={client!} workspace={workspace} items={classifications.items} saved={()=>reload(v=>v+1)}/>}</>}
    {page==='conhecimento'&&<Knowledge download={false} go={()=>go('reunioes')}/>}
@@ -439,7 +444,7 @@ function SharedCrm(){
    {(page==='agenda'||page==='reunioes')&&<OperationalAgenda key={workspace+page} request={agendaRequest} entries={entries} leads={commercialData.leads} initial={page==='reunioes'?{kind:'meeting',state:'all'}:agendaFilter} title={page==='reunioes'?'Reuniões e diagnósticos':'Agenda operacional'} activities={page==='agenda'?{user:currentUser,edit:id=>setActivityEditor({item:allActivities.find(a=>a.id===id)}),add:can(role,'commercial',true)?()=>setActivityEditor({}):undefined}:undefined} open={openEntry} busy={busy} canChange={entry=>can(role,entry.projectId?'projects':'commercial',true)} change={changeActivity}/>}
    {page==='projetos'&&<SharedProjects projects={projects} leads={commercialData.leads} open={id=>{setProjectSection('resumo');setProjectReturn('projetos');setProjectId(id)}}/>}
    {page==='propostas'&&<Proposals data={commercialData} add={()=>setProposalModal({})} open={id=>void openCurrentProposal(id)}/>}
-   {(page==='crm'||page==='triagem')&&!showForm&&<SharedCrmList key={workspace+page} client={client!} workspace={workspace} revision={revision} data={commercialData} triage={page==='triagem'} open={(item,field)=>{setReturnPage(page);setLeads(rows=>[...rows.filter(l=>l.id!==item.id),item]);select(item,field)}} add={()=>{setReturnPage(page);select()}} start={item=>{setReturnPage(page);setLeads(rows=>[...rows.filter(l=>l.id!==item.id),item]);select(item);setEditor('triage')}}/>}
+   {(page==='crm'||page==='triagem'&&!journeyEnabled)&&!showForm&&<SharedCrmList key={workspace+page} client={client!} workspace={workspace} revision={revision} data={commercialData} triage={page==='triagem'} open={(item,field)=>{setReturnPage(page);setLeads(rows=>[...rows.filter(l=>l.id!==item.id),item]);select(item,field)}} add={()=>{setReturnPage(page);select()}} start={item=>{setReturnPage(page);setLeads(rows=>[...rows.filter(l=>l.id!==item.id),item]);select(item);setEditor('triage')}}/>}
    {page==='ficha'&&showForm&&<>
     <div className="dossier-context"><h1 tabIndex={-1}>Ficha do estabelecimento</h1><button className="button" onClick={()=>{setShowForm(false);setSelected('');setEditor(null);go(returnPage)}}>← Voltar {returnPage==='agenda'?'à agenda':returnPage==='indicadores'?'aos indicadores':returnPage==='central'?'à Central comercial':returnPage==='reunioes'?'às reuniões':returnPage==='triagem'?'à triagem':returnPage==='dashboard'?'ao Dashboard':'à lista'}</button><span>{lead?.name??'Novo estabelecimento'} · {lead?.stage??'Cadastro'}</span></div>
     <details className="card panel op-basics" open={!selected}><summary><h2>{selected?'Editar dados do estabelecimento':'Cadastrar estabelecimento'}</h2></summary>
