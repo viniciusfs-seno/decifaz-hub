@@ -47,7 +47,7 @@ declare meta jsonb;existing public.hub_private_documents;begin
  return d;end$$;
 -- Reuse the original ledger, now allowing a contract without an operational project.
 create view hub_private.finance_origins as
- select q.workspace_id,q.id proposal_id,q.lead_id,coalesce(p.approved,q.record) approved,coalesce(p.owner,c.owner,'Sem responsável cadastrado') owner
+ select q.workspace_id,q.id proposal_id,q.lead_id,coalesce(p.approved,q.record) approved,coalesce(c.owner,nullif(p.owner,''),'Sem responsável cadastrado') owner,p.proposal_id project_id,f.contract_id,c.owner_id
  from public.hub_proposals q left join public.hub_projects p on (p.workspace_id,p.proposal_id)=(q.workspace_id,q.id)
  left join hub_private.commercial_formalizations f on f.workspace_id=q.workspace_id and f.proposal_id=q.id
  left join public.hub_contracts c on (c.workspace_id,c.id)=(f.workspace_id,f.contract_id);
@@ -55,7 +55,10 @@ revoke all on hub_private.finance_origins from public,anon,authenticated;
 -- Adapt current projections, never historical snapshots, without losing previous fixes.
 do $$declare f record;definition text;begin
  for f in select p.oid from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='hub_private' and p.proname in('financial_week_bundle','due_sources','financial_week_sources') loop
-  definition:=pg_get_functiondef(f.oid);definition:=replace(definition,'JOIN public.hub_projects p','JOIN hub_private.finance_origins p');definition:=replace(definition,'join public.hub_projects p','join hub_private.finance_origins p');execute definition;
+  definition:=pg_get_functiondef(f.oid);definition:=replace(definition,'JOIN public.hub_projects p','JOIN hub_private.finance_origins p');definition:=replace(definition,'join public.hub_projects p','join hub_private.finance_origins p');
+  definition:=replace(definition,$s$'Sem responsável financeiro cadastrado',null,'Receita de cliente',null,f.proposal_id$s$,$s$p.owner,p.owner_id,'Receita de cliente',p.contract_id,p.project_id$s$);
+  definition:=replace(definition,$s$'Sem responsável financeiro cadastrado',null,'Recebimento',null,r.proposal_id$s$,$s$p.owner,p.owner_id,'Recebimento',p.contract_id,p.project_id$s$);
+  definition:=replace(definition,$s$p.owner,null::uuid,r.due_on,'Receita prevista',r.proposal_id,null::uuid$s$,$s$p.owner,p.owner_id,r.due_on,'Receita prevista',p.project_id,p.contract_id$s$);execute definition;
  end loop;
 end$$;
 create function hub_private.contract_forecasts(w uuid,c uuid,through_on date) returns integer language plpgsql security definer set search_path='' as $$

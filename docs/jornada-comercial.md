@@ -64,8 +64,10 @@ Administração. Comercial consulta o escopo redigido pela view, nunca o JSON br
 
 Se confirmadas, as previsões usam **as mesmas** `hub_receivables` e chaves
 proposta/tipo/competência. O vínculo com projeto deixa de ser obrigatório e ganha
-vínculo opcional com contrato. Implantação ocorre no início; mensalidades usam o
-dia do início, limitadas ao último dia do mês (inclusive fevereiro e anos
+vínculo opcional com contrato. As projeções financeiras usam o responsável explícito
+do contrato; no legado de projeto, mantém-se apenas a identificação conhecida, sem
+associar contas por nome. Implantação ocorre no início; mensalidades usam o dia
+do início, limitadas ao último dia do mês (inclusive fevereiro e anos
 bissextos), até o término. Horizonte inicial: um ano; o agendador interno existente
 o estende para hoje + 365 dias, sem navegador e sem habilitar e-mail. Reexecução e
 concorrência não duplicam competências. Nenhum pagamento é criado.
@@ -134,6 +136,8 @@ negociação; etapa e situação não exigem percorrer um roteiro obrigatório.
 As abas mantêm seus painéis e rascunhos montados. O diagnóstico resumido não exige
 score; classificação definitiva continua exigindo os sete critérios. Reuniões
 reutilizam roteiro, apresentação limpa e acompanhamento transacional existentes.
+Quando há diagnóstico agendado, a ação principal abre a reunião já vinculada,
+em vez de sugerir um novo cadastro. Falha na consulta permite tentar novamente.
 Novo agendamento exige horário de Fortaleza; horários antigos não são inventados.
 
 Propostas usam a mesma série e as mesmas versões existentes. Comercial envia
