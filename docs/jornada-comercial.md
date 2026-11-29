@@ -82,6 +82,15 @@ confirmada administrativamente, sem inventar um segundo aceite na virada do dia.
 
 ## Métricas e cobertura
 
+Com a jornada ativada, o funil do Dashboard também conta oportunidades, e cada
+etapa abre o mesmo recorte no pipeline. O cadastro da empresa não funciona como
+uma segunda situação comercial. Ao salvar desinteresse, falta de aderência ou
+cancelamento, os acompanhamentos comerciais pendentes daquela oportunidade são
+cancelados com auditoria, mantendo seus resultados/histórico. Tarefas de outra
+oportunidade da mesma empresa, projetos e suporte permanecem intactos. O formulário
+explica a consequência antes de salvar; um plano recolhido por encerramento não
+vai ao payload nem bloqueia a validação.
+
 Conversão nova: oportunidades **não legadas**, criadas no período de Fortaleza e
 no responsável escolhido; numerador = essas oportunidades atualmente formalizadas
 (`won`), denominador = todas as oportunidades dessa coorte. Sem denominador, a

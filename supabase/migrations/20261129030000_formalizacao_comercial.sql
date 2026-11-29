@@ -175,5 +175,14 @@ do $$declare definition text;begin
  if new.opportunity_id is null then$s$);execute definition;
 end$$;
 
+
+-- Workspace dashboard and agenda must reflect the same opportunity states.
+do $$declare definition text;begin
+ definition:=pg_get_functiondef('public.hub_opportunity_overview(uuid)'::regprocedure);
+ definition:=replace(definition,$s$'companies',(select$s$,$s$'stages',(select coalesce(jsonb_object_agg(stage,n),'{}') from(select stage,count(*) n from public.hub_opportunities where workspace_id=w group by stage)x),'companies',(select$s$);execute definition;
+ definition:=pg_get_functiondef('public.hub_save_opportunity(uuid,uuid,bigint,uuid,jsonb)'::regprocedure);
+ definition:=replace(definition,$s$where workspace_id=w and id=activity and status in$s$,$s$where workspace_id=w and opportunity_id=saved.id and project_proposal_id is null and not support and (id=activity or status_value in('no_interest','no_fit','cancelled')) and status in$s$);execute definition;
+end$$;
+
 notify pgrst,'reload schema';
 commit;
