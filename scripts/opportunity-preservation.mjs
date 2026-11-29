@@ -1,0 +1,5 @@
+import fs from 'node:fs'
+import {sql} from '../e2e/helpers/local-db.mjs'
+const tables=['hub_leads','hub_triages','hub_meetings','hub_proposals','hub_projects','hub_contracts','hub_activities','hub_interactions','hub_receivables','hub_receipts']
+const snapshot=()=>Object.fromEntries(tables.map(t=>{const row=`to_jsonb(r)-'opportunity_id'${t==='hub_receivables'?"-'contract_id'":''}`;return [t,sql(`select jsonb_build_object('count',count(*),'digest',md5(coalesce(string_agg((${row})::text,'' order by (${row})::text),'')))::text from public.${t} r`)]}))
+fs.mkdirSync('.validation',{recursive:true});const file='.validation/opportunity-preservation.json';if(process.argv[2]==='before'){fs.writeFileSync(file,JSON.stringify(snapshot()));console.log('Snapshot agregado local salvo, sem linhas ou identificadores.')}else{const before=JSON.parse(fs.readFileSync(file,'utf8')),after=snapshot(),changed=tables.filter(t=>before[t]!==after[t]);if(changed.length)throw Error('Dados anteriores mudaram em: '+changed.join(', '));console.log('Contagens e valores anteriores preservados em '+tables.length+' tabelas locais.')}
