@@ -60,6 +60,9 @@ test('Primeiro acesso, pular, outro dispositivo, replay, teclado e guia',async({
  const f=await fixture(),second=await browser.newContext()
  mkdirSync('.validation/tour-captures',{recursive:true})
  try{
+  // Already validated by AccountAccess/RPCs: an additional browser user lookup
+  // must not be required for the first tour or the Help entry to appear.
+  await page.route('**/auth/v1/user',route=>route.abort())
   await page.setViewportSize({width:1440,height:1000});await enter(page,f.owner)
   await expect(tour(page)).toBeVisible();await expect(tour(page).getByText('Passo 1 de 8',{exact:true})).toBeVisible()
   await page.screenshot({path:'.validation/tour-captures/desktop-claro.png'})

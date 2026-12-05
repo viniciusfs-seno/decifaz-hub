@@ -70,7 +70,7 @@ type Task={id:string;title:string;status:string;due_on:string|null;owner:string}
 const empty={name:'',segment:'',city:'',notes:''}
 
 export default function PilotApp(){
- return <AccountAccess client={client}>{(session,openProfile)=><SharedCrm key={session.user.id} openProfile={openProfile}/>}</AccountAccess>
+ return <AccountAccess client={client}>{(session,openProfile)=><SharedCrm key={session.user.id} userId={session.user.id} openProfile={openProfile}/>}</AccountAccess>
 }
 
 const navigation=[
@@ -84,14 +84,12 @@ const navigation=[
 const sections=navigation.flatMap(([,items])=>[...items])
 type Section=typeof sections[number][0]|'equipe'|'convites'|'ficha'
 
-function SharedCrm({openProfile}:{openProfile?:()=>void}){
+function SharedCrm({openProfile,userId:currentUser}:{openProfile?:()=>void;userId:string}){
  const [searchOpen,setSearchOpen]=useState(false),recordRequest=useRef(0)
  const [guideRequest,setGuideRequest]=useState(0)
  const [contractId,setContractId]=useState('')
  const [obligationId,setObligationId]=useState(''),[dueReturn,setDueReturn]=useState(false)
  const [activityEditor,setActivityEditor]=useState<{item?:SharedActivity;leadId?:string;projectId?:string;initialStatus?:string}>()
- const [currentUser,setCurrentUser]=useState('')
- useEffect(()=>{void client!.auth.getUser().then(r=>setCurrentUser(r.data.user?.id??''))},[])
  const [reportMonth,setReportMonth]=useState(businessDay().slice(0,7))
  const [agendaFilter,setAgendaFilter]=useState<WorkFilter>({})
  const [allActivities,setAllActivities]=useState<SharedActivity[]>([])
