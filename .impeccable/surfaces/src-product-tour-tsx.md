@@ -17,7 +17,7 @@ OWN-WORLD: herdar o diálogo nativo, tipografia, cores e botões publicados. Nen
 
 STORY: entender prioridades, encontrar a jornada e as rotinas dos sócios, pular ou concluir, e reabrir pela Ajuda. Permissões definem os assuntos disponíveis.
 
-FIRST VIEWPORT: título Conheça o portal, progresso textual, uma tarefa por passo, caminho de navegação legível e orientação breve. Pular sempre visível; Próximo como ação principal. No celular, diálogo dentro da altura disponível e rodapé alcançável, sem mudar a página de origem.
+FIRST VIEWPORT: título Conheça o portal, progresso textual, uma tarefa por passo, recorte ilustrativo do controle e caminho legível. A área real permanece iluminada e o diálogo usa um espaço livre, sem encobri-la. No celular, o menu reaparece nos passos de navegação. Pular sempre visível, Próximo como ação principal e rodapé alcançável.
 
 FORM: seed: none (pinned). Direção aprovada: "Tour curto e contextual", "Uma vez por pessoa", com opção de pular e reabrir. Interação principal: avançar a explicação mantendo intacto o contexto de trabalho.
 

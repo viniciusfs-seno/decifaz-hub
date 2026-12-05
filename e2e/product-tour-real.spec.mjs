@@ -20,6 +20,18 @@ async function enter(page,user){
 }
 const tour=page=>page.getByRole('dialog',{name:'Conheça o portal',exact:true})
 async function advance(page,count){for(let i=0;i<count;i++)await tour(page).getByRole('button',{name:'Próximo',exact:true}).click()}
+async function expectSpotlight(page,anchor){
+ const spotlight=page.locator('.product-tour-cutout')
+ await expect(spotlight).toBeVisible()
+ await expect.poll(()=>page.evaluate(anchor=>{
+  const target=document.querySelector(`[data-tour-anchor="${anchor}"]`).getBoundingClientRect()
+  const cutout=document.querySelector('.product-tour-cutout').getBoundingClientRect()
+  const panel=document.querySelector('dialog[open]').getBoundingClientRect()
+  const revealsTarget=cutout.left<=target.left&&cutout.right>=target.right&&cutout.top<=target.top&&cutout.bottom>=target.bottom
+  const noOverlap=panel.right<=cutout.left||panel.left>=cutout.right||panel.bottom<=cutout.top||panel.top>=cutout.bottom
+  return revealsTarget&&noOverlap
+ },anchor)).toBe(true)
+}
 
 test('Estado próprio, autorização, vínculo ativo e escrita direta bloqueada',async()=>{
  test.skip(process.env.HUB_REAL_E2E!=='1','Somente banco local')
@@ -65,16 +77,22 @@ test('Primeiro acesso, pular, outro dispositivo, replay, teclado e guia',async({
   await page.route('**/auth/v1/user',route=>route.abort())
   await page.setViewportSize({width:1440,height:1000});await enter(page,f.owner)
   await expect(tour(page)).toBeVisible();await expect(tour(page).getByText('Passo 1 de 8',{exact:true})).toBeVisible()
+  await expectSpotlight(page,'dashboard')
+  await advance(page,1)
+  await expectSpotlight(page,'header')
+  await expect(tour(page).locator('figure')).toContainText('Cabeçalho → Buscar')
   await page.screenshot({path:'.validation/tour-captures/desktop-claro.png'})
   await page.keyboard.press('Escape');await expect(tour(page)).toHaveCount(0)
   await expect.poll(async()=> (await checked(f.owner.client.rpc('hub_product_tour',{version}))).status).toBe('skipped')
   const other=await second.newPage();await enter(other,f.owner)
   await expect(other.getByRole('heading',{name:'Fila de ações',exact:true})).toBeVisible();await other.waitForTimeout(1300);await expect(tour(other)).toHaveCount(0)
   await page.getByRole('button',{name:'Ativar tema escuro'}).click()
-  await page.getByRole('button',{name:'Conhecer o portal',exact:true}).click();await page.screenshot({path:'.validation/tour-captures/desktop-escuro.png'});await advance(page,5)
+  await page.getByRole('button',{name:'Conhecer o portal',exact:true}).click();await expectSpotlight(page,'dashboard');await page.screenshot({path:'.validation/tour-captures/desktop-escuro.png'})
+  for(const anchor of ['header','triagem','projetos','contratos','vencimentos']){await advance(page,1);await expectSpotlight(page,anchor)}
   await expect(tour(page).getByRole('heading',{name:'Separe o previsto do que foi pago'})).toBeVisible()
   await page.keyboard.press('Tab');expect(await page.evaluate(()=>!!document.activeElement?.closest('dialog'))).toBe(true)
-  await advance(page,2);await tour(page).getByRole('button',{name:'Concluir e abrir o guia de início'}).click()
+  for(const anchor of ['equipe','ajuda']){await advance(page,1);await expectSpotlight(page,anchor)}
+  await tour(page).getByRole('button',{name:'Concluir e abrir o guia de início'}).click()
   await expect(page.getByRole('heading',{name:'Base de conhecimento',exact:true})).toBeVisible()
   await expect(page.locator('.article h2')).toHaveText('Início diário dos sócios')
   await expect.poll(async()=> (await checked(f.owner.client.rpc('hub_product_tour',{version}))).status).toBe('completed')
@@ -91,12 +109,18 @@ test('Comercial no celular, temas, zoom, falha de gravação e recuperação sem
  try{
   await page.setViewportSize({width:390,height:844});await enter(page,f.restricted)
   await expect(tour(page)).toBeVisible();await expect(tour(page).getByText('Passo 1 de 6',{exact:true})).toBeVisible()
+  await expectSpotlight(page,'dashboard')
+  await advance(page,1)
+  await expectSpotlight(page,'header')
+  await tour(page).getByRole('button',{name:'Anterior'}).click()
+  await expectSpotlight(page,'dashboard')
   await page.screenshot({path:'.validation/tour-captures/mobile-claro.png'})
   await page.route('**/rest/v1/rpc/hub_set_product_tour',route=>route.fulfill({status:503,contentType:'application/json',body:'{"message":"Falha fictícia"}'}))
   await tour(page).getByRole('button',{name:'Pular tour'}).click();await expect(page.getByRole('status').filter({hasText:'Não foi possível sincronizar'})).toBeVisible()
   await page.getByRole('button',{name:'Dispensar mensagem'}).click();await page.getByRole('button',{name:'Ativar tema escuro'}).click()
   await page.getByRole('button',{name:'Abrir navegação'}).click();await page.getByRole('button',{name:'Conhecer o portal',exact:true}).click()
   await expect(tour(page)).toBeVisible();await advance(page,5);await expect(tour(page).getByRole('heading',{name:'Retome estas orientações quando precisar'})).toBeVisible()
+  await expectSpotlight(page,'ajuda')
   await page.screenshot({path:'.validation/tour-captures/mobile-escuro.png'})
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true)
   await test.step('Escape devolve foco à Ajuda e mantém o menu móvel até fechamento explícito',async()=>{
