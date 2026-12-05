@@ -25,6 +25,7 @@ export function AddressLocation({value,onChange,required,business,streetLookup,i
   edit(dormant.current[country]??{country,city:'',uf:'',address_region:'',postal_code:'',street:'',number:'',district:'',municipality_id:'',complement:'',location_url:''})
  }
  function changeCity(city:string){
+  if(!br){edit({city,municipality_id:''});return}
   const matches=cities.filter(row=>row.name.localeCompare(city,'pt-BR',{sensitivity:'base'})===0&&(!value.uf||row.uf===value.uf))
   edit(matches.length===1?{city:matches[0].name,uf:matches[0].uf,municipality_id:matches[0].id}:{city,municipality_id:''})
  }

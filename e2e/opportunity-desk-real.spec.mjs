@@ -12,6 +12,9 @@ test('Mesa comercial: cadastro curto, contexto, rascunho, diagnóstico, celular 
   await page.getByRole('button',{name:'Nova oportunidade',exact:true}).click();const dialog=page.getByRole('dialog');await dialog.getByLabel('Cadastrar uma nova empresa').check();await dialog.getByLabel('Nome da empresa').fill('Jornada navegável · fictícia');await dialog.getByLabel('Nome da negociação').fill('Atendimento digital fictício')
   await expect(dialog.getByRole('combobox',{name:'País',exact:true})).toBeHidden()
   await dialog.getByText('Localização da sede (opcional)',{exact:true}).click()
+  // Rosario also matches Rosário (MA) without accents. Load the IBGE list before changing countries.
+  await dialog.getByLabel('Cidade',{exact:true}).fill('Rosário')
+  await expect(dialog.locator('datalist option[value="Rosário"]')).toBeAttached()
   await dialog.getByRole('combobox',{name:'País',exact:true}).selectOption('AR')
   await dialog.getByRole('combobox',{name:'Sede física',exact:true}).selectOption('physical')
   await dialog.getByLabel('Localidade',{exact:true}).fill('Rosario')
@@ -23,7 +26,7 @@ test('Mesa comercial: cadastro curto, contexto, rascunho, diagnóstico, celular 
   expect(response.ok(),response.ok()?'Oportunidade criada':JSON.stringify(await response.json())).toBe(true)
   await expect(dialog).toHaveCount(0)
   const company=await checked(f.owner.client.from('hub_leads').select('city,profile').eq('workspace_id',f.workspace).eq('name','Jornada navegável · fictícia').single())
-  expect(company).toMatchObject({city:'Rosario',profile:{country:'AR',address_region:'Santa Fe',postal_code:'S2000ABC',site_type:'physical'}})
+  expect(company).toMatchObject({city:'Rosario',profile:{country:'AR',address_region:'Santa Fe',postal_code:'S2000ABC',site_type:'physical',uf:'',municipality_id:'',municipality_mode:'manual'}})
   await expect(page.getByRole('heading',{name:'Atendimento digital fictício',exact:true})).toBeVisible();await page.getByLabel('Observação relevante').fill('Rascunho mantido sem obrigação de registrar cada contato');await page.getByRole('tab',{name:'Diagnóstico e soluções',exact:true}).click();await page.getByRole('tab',{name:'Negociação',exact:true}).click();await expect(page.getByLabel('Observação relevante')).toHaveValue('Rascunho mantido sem obrigação de registrar cada contato')
   await page.getByRole('button',{name:'Salvar negociação',exact:true}).click();await expect(page.getByLabel('Observação relevante')).toHaveValue('')
   await page.getByRole('button',{name:'Outras ações da negociação',exact:true}).click();await page.getByRole('button',{name:'Salvar diagnóstico',exact:true}).click();await dialog.getByLabel('Resumo do diagnóstico').fill('Diagnóstico fictício sem score obrigatório');await dialog.getByRole('button',{name:'Salvar diagnóstico',exact:true}).click();await expect(dialog).toHaveCount(0)
