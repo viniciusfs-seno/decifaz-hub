@@ -3,6 +3,7 @@ import {useEffect,useState,type FormEvent} from 'react'
 import type {SupabaseClient} from '@supabase/supabase-js'
 import type {Role} from './access'
 import {Dialog} from './ui'
+import {authRedirect} from './account-return'
 
 const options:[Role,string][]=[['admin','Administração'],['commercial','Comercial'],['operations','Operação'],['finance','Financeiro']]
 const labels=(roles:Role[])=>options.filter(([role])=>roles.includes(role)).map(([,label])=>label).join(', ')
@@ -32,9 +33,9 @@ export function InviteManager({client,workspace,sendLink}:{client:SupabaseClient
    const {data,error}=await client.rpc('hub_list_invites',{w:workspace})
    const target=(data as Invite[]|null)?.find(row=>row.id===id&&row.state==='pending')
    if(error||!target)throw Error()
-   await sendLink(target.recipient_email,id);setNotice('Link de acesso solicitado por e-mail. O convite continua pendente até o aceite.')
+   await sendLink(target.recipient_email,id);setNotice('Envio do convite solicitado. O destinatário prepara a senha e aceita o convite; até lá, não há acesso ao espaço.')
   }
-  catch{setError('Convite pendente. O envio do link está indisponível; tente enviar novamente ou compartilhe o link do convite.')}
+  catch{setError('Convite pendente. Não foi possível confirmar o envio. Aguarde um minuto e tente novamente ou copie o link do convite para quem já tem uma senha.')}
  }
  async function create(event:FormEvent){
   event.preventDefault();if(!roles.length){setError('Selecione pelo menos um papel para o convite.');return}setBusy(true);setError('');setNotice('')
@@ -64,7 +65,7 @@ export function InviteManager({client,workspace,sendLink}:{client:SupabaseClient
   <WorkflowForm className="card panel" aria-label="Novo convite" onSubmit={create}><fieldset disabled={busy}>
    <label>E-mail do convite<input type="email" required maxLength={254} value={email} onChange={e=>setEmail(e.target.value)}/></label>
    <fieldset className="team-roles"><legend>Papéis do convite · selecione um ou mais</legend>{options.map(([role,label])=><label key={role}><input type="checkbox" checked={roles.includes(role)} onChange={e=>setRoles(e.target.checked?[...roles,role]:roles.filter(value=>value!==role))}/>{label}</label>)}</fieldset>
-   <label className="invite-mail"><input type="checkbox" checked={mail} onChange={e=>setMail(e.target.checked)}/>Enviar link de acesso por e-mail</label>
+   <label className="invite-mail"><input type="checkbox" checked={mail} onChange={e=>setMail(e.target.checked)}/>Enviar convite e instruções de acesso por e-mail</label>
    <button className="button primary" disabled={busy}>Criar convite</button>
   </fieldset></WorkflowForm>
   <button className="button compact" disabled={busy||loading} onClick={()=>{setError('');refresh(n=>n+1)}}>Atualizar convites</button>
@@ -74,8 +75,8 @@ export function InviteManager({client,workspace,sendLink}:{client:SupabaseClient
   {rows.map(row=><article className="card panel" key={row.id} aria-label={'Convite para '+row.recipient_email}>
    <h3 className="invite-email">{row.recipient_email}</h3><p>{labels(row.roles)} · {states[row.state]??row.state}</p>
    <p>Válido até {new Date(row.expires_at).toLocaleString('pt-BR')}{row.acceptance_outcome==='existing_member'?' · Vínculo existente preservado':''}</p>
-   {row.state==='pending'&&<div className="actions"><button className="button" disabled={busy} onClick={()=>{setBusy(true);setError('');setNotice('');void deliver(row.id).finally(()=>setBusy(false))}}>Enviar link</button>
-    <button className="button" disabled={busy} onClick={()=>void navigator.clipboard.writeText(new URL('/?convite='+row.id,location.origin).href).then(()=>setNotice('Link do convite copiado.'),()=>setError('Não foi possível copiar o link.'))}>Copiar link do convite</button>
+   {row.state==='pending'&&<div className="actions"><button className="button" disabled={busy} onClick={()=>{setBusy(true);setError('');setNotice('');void deliver(row.id).finally(()=>setBusy(false))}}>Reenviar convite</button>
+    <button className="button" disabled={busy} onClick={()=>void navigator.clipboard.writeText(new URL('/?convite='+row.id,authRedirect(import.meta.env.VITE_HUB_CANONICAL_URL||location.origin)).href).then(()=>setNotice('Link do convite copiado.'),()=>setError('Não foi possível copiar o link.'))}>Copiar link do convite</button>
     <button className="button danger" disabled={busy} onClick={()=>setRevokeId(row.id)}>Revogar convite</button></div>}
   </article>)}
  {revokeId&&<Dialog title="Revogar convite pendente?" onClose={()=>{if(!busy)setRevokeId(undefined)}}><div className="dialog-body"><p>O convite deixará de permitir aceite. Esta ação não remove contas, vínculos ou papéis já existentes.</p>{error&&<p role="alert">{error}</p>}</div><div className="dialog-foot"><button type="button" className="button" disabled={busy} onClick={()=>setRevokeId(undefined)}>Manter convite</button><button type="button" className="button danger" disabled={busy} onClick={()=>void revoke(revokeId)}>Confirmar revogação</button></div></Dialog>}

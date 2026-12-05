@@ -1,3 +1,4 @@
+import {brandEmail} from './brand-email.mjs'
 // Shared by the Edge worker and the isolated Mailpit rehearsal. Never logs an
 // envelope, recipient, provider response body or authorization header.
 const localHost=h=>['localhost','127.0.0.1','host.docker.internal','kong','inbucket','supabase_inbucket_decifaz-hub-e2e'].includes(h)
@@ -32,7 +33,7 @@ export async function processNotices(client,config,{fetcher=fetch,beforeSend=asy
   if(!prepared){summary.suppressed++;continue}
   if(config.mode==='mailpit'&&!fake(prepared.to)||config.mode==='resend'&&prepared.sandbox_only){await ack('suppressed','sandbox_guard');continue}
   if(prepared.provider&&prepared.provider!==config.mode){await ack('failed','configuration');continue}
-  const envelope=prepared.envelope??{from:config.from,to:prepared.to,subject:'Decifaz Hub · pendências para acompanhar',text:`Há vencimentos que precisam de acompanhamento no seu espaço. Consulte a Central para revisar a situação atual e registrar a ação realizada.\n\n${config.portal}\n\nLer um aviso não registra pagamento. Você pode ajustar seus avisos e desativar e-mail nas preferências da Central.`}
+  const envelope=prepared.envelope??{from:config.from,to:prepared.to,subject:'Decifaz Hub · pendências para acompanhar',text:`Há vencimentos que precisam de acompanhamento no seu espaço. Consulte a Central para revisar a situação atual e registrar a ação realizada.\n\n${config.portal}\n\nLer um aviso não registra pagamento. Você pode ajustar seus avisos e desativar e-mail nas preferências da Central.`,html:brandEmail({title:'Pendências para acompanhar',intro:'Há vencimentos que precisam de acompanhamento no seu espaço. Consulte a Central e confira a situação atual antes de agir.',actionLabel:'Consultar vencimentos',actionUrl:config.portal,details:['Ler um aviso não registra pagamento nem conclui a pendência.','Ajuste seus avisos nas preferências da Central.']})}
   if(!await rpc(client,'hub_notice_envelope',{...args,p:envelope,provider_name:config.mode})){summary.suppressed++;continue}
   await beforeSend(claim)
   // Check again after preparing the immutable envelope, immediately before IO.
@@ -43,7 +44,7 @@ export async function processNotices(client,config,{fetcher=fetch,beforeSend=asy
   try{
    response=await fetcher(config.target+(config.mode==='mailpit'?'/api/v1/send':'/emails'),{
     method:'POST',signal:AbortSignal.timeout(8000),headers:{'Content-Type':'application/json',...(config.mode==='resend'?{Authorization:'Bearer '+config.key,'Idempotency-Key':'hub-notice/'+claim.id}:{})},
-    body:JSON.stringify(config.mode==='resend'?prepared.envelope:{From:{Email:envelope.from,Name:'Decifaz Hub · teste'},To:[{Email:prepared.to}],Subject:envelope.subject,Text:envelope.text,Headers:{'X-Decifaz-Notice':claim.id}}),
+    body:JSON.stringify(config.mode==='resend'?prepared.envelope:{From:{Email:envelope.from,Name:'Decifaz Hub · teste'},To:[{Email:prepared.to}],Subject:envelope.subject,Text:envelope.text,HTML:envelope.html,Headers:{'X-Decifaz-Notice':claim.id}}),
    })
   }catch{await ack('uncertain','network_unknown');continue}
   if(response.status===429){await ack('retry','rate_limit');continue}

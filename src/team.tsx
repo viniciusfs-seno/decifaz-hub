@@ -7,8 +7,10 @@ import type {SupabaseClient} from '@supabase/supabase-js'
 import type {Role} from './access'
 import {InviteManager,type InviteMailer} from './invites'
 import {Dialog} from './ui'
+import {TeamAccountProfile} from './team-account-profile'
+import type {AccountProfileRecord} from './account-profile'
 
-type Member={user_id:string;email:string;roles:Role[];revision:string;active:boolean;displayLabel?:string;profile?:MemberLabel}
+type Member={user_id:string;email:string;roles:Role[];revision:string;active:boolean;displayLabel?:string;profile?:MemberLabel;account?:AccountProfileRecord|null}
 type Snapshot={roles:Role[];revision:string;active:boolean}
 type SaveResult=Snapshot&{status:'saved'|'conflict'}|{status:'rejected'|'missing'}
 const options:[Role,string][]=[['admin','Administração'],['commercial','Comercial'],['operations','Operação'],['finance','Financeiro']]
@@ -24,10 +26,10 @@ export function Team({client,workspace,onSaved,sendInviteLink}:{client:SupabaseC
  useEffect(()=>{
   let current=true
   setLoading(true);setMembers([]);setError('')
-  void Promise.all([client.rpc('hub_list_members',{w:workspace}),client.rpc('hub_registry_people',{w:workspace}),client.rpc('hub_member_labels',{w:workspace})]).then(([{data,error},people,profiles])=>{
+  void Promise.all([client.rpc('hub_list_members',{w:workspace}),client.rpc('hub_registry_people',{w:workspace}),client.rpc('hub_member_labels',{w:workspace}),client.rpc('hub_team_profiles',{w:workspace})]).then(([{data,error},people,profiles,accounts])=>{
    if(!current)return
    if(error)setError('Não foi possível consultar a equipe. Confira seu acesso e tente novamente.')
-   else setMembers((data??[]).map((m:Member)=>({...m,displayLabel:people.data?.find((p:{id:string})=>p.id===m.user_id)?.name,profile:profiles.error?undefined:profiles.data?.find((p:MemberLabel)=>p.user_id===m.user_id)})))
+   else{setMembers((data??[]).map((m:Member)=>({...m,displayLabel:people.data?.find((p:{id:string})=>p.id===m.user_id)?.name,profile:profiles.error?undefined:profiles.data?.find((p:MemberLabel)=>p.user_id===m.user_id),account:accounts.data?.find((p:{user_id:string})=>p.user_id===m.user_id)?.profile})));if(accounts.error)setNotice('Cadastros de atuação indisponíveis. Atualize a equipe para tentar novamente.')}
    setLoading(false)
   })
   return ()=>{current=false}
@@ -48,7 +50,7 @@ export function Team({client,workspace,onSaved,sendInviteLink}:{client:SupabaseC
   {error&&<p role="alert">{error}</p>}
   {notice&&<p role="status">{notice}</p>}
   {!loading&&!error&&members.length===0&&<p>Nenhum integrante neste espaço.</p>}
-  {members.map(member=><div key={workspace+member.user_id+':'+member.revision} hidden={!matches(member)}><MemberEditor member={member} identification={member.profile?<MemberLabelEditor key={workspace+member.user_id+':'+member.profile.revision} client={client} workspace={workspace} profile={member.profile} saved={()=>{void refreshLabels()}}/>:<p role="status">Identificação indisponível. Use Atualizar equipe para tentar novamente.</p>} save={async (roles,revision):Promise<SaveResult>=>{
+  {members.map(member=><div key={workspace+member.user_id+':'+member.revision} hidden={!matches(member)}><MemberEditor member={member} identification={<><TeamAccountProfile client={client} profile={member.account??null}/>{member.profile?<MemberLabelEditor key={workspace+member.user_id+':'+member.profile.revision} client={client} workspace={workspace} profile={member.profile} saved={()=>{void refreshLabels()}}/>:<p role="status">Identificação indisponível. Use Atualizar equipe para tentar novamente.</p>}</>} save={async (roles,revision):Promise<SaveResult>=>{
    setNotice('');setError('')
    const {data,error}=await client.rpc('hub_update_member_roles',{w:workspace,u:member.user_id,r:roles,expected_revision:revision})
    if(error||!data)return {status:'rejected'}
