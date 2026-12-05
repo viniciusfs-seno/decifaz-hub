@@ -9,6 +9,36 @@ permissions:
   contents: read
 
 jobs:
+  password-profile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      HUB_REAL_E2E: '1'
+      VITE_HUB_MODE: shared
+      VITE_SUPABASE_URL: http://127.0.0.1:54321
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.0.0
+      - run: npm ci
+      - run: bash scripts/prepare-browser-deps.sh
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/start-local-stack.mjs
+      # This job owns a disposable DB: policy activation cannot overlap other suites.
+      - run: node scripts/local-validation.mjs account-access-real.spec.mjs auth-email-visual.spec.mjs --workers=1
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: acesso-senha-perfil
+          path: .validation/account-captures
+          retention-days: 7
+      - if: always()
+        run: supabase stop --no-backup
   browser-with-supabase:
     runs-on: ubuntu-24.04
     timeout-minutes: 30

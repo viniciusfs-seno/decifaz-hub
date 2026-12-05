@@ -1,5 +1,7 @@
 # Decifaz Hub
 
+Em revisão: [acesso por senha, convites, cadastro guiado e e-mails Decifaz](docs/acesso-senha-perfil.md). Inclui ativação e recuperação; ainda não altera o Auth de produção. Domínio oficial escolhido: **https://hub.decifaz.com.br/**.
+
 Ferramentas de design: [configuração reproduzível do Impeccable](docs/impeccable-configuracao.md), incluindo hooks em worktrees Windows e conferência do índice sem alterar a identidade visual.
 
 Publicada e ativada em 29/11/2026: [jornada comercial por oportunidade](docs/jornada-comercial.md).

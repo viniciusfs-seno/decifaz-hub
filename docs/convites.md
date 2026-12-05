@@ -1,5 +1,7 @@
 # Convites em Administração → Equipe
 
+> Evolução em revisão: [senha e perfil obrigatório](acesso-senha-perfil.md). Substitui o envio de magic link por convite transacional e definição de senha, sem registro público. O roteiro abaixo registra a versão anterior; não usá-lo para publicar o novo Auth.
+
 Entrega no PR #17, sobre a main com #16 publicado (`464dfa3f80579dcc18dc739a5d0e6884f5ffa16f`). O merge e a publicação foram autorizados condicionados à homologação de Auth/e-mail. A homologação externa foi concluída nos dois testes separados descritos abaixo; o SHA final, os checks e o resultado de cada fase de publicação ficam registrados no corpo do PR. Alterações de papéis, vínculos e eventos nos testes continuam restritas a contas fictícias locais/CI. Os únicos envios externos do agente foram os expressamente autorizados para homologação; endereços, UUIDs e links não são registrados no repositório.
 
 ## Regras e fluxo
