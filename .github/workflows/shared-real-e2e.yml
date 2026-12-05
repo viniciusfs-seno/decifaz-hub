@@ -32,12 +32,18 @@ jobs:
         run: npx --yes deno check --no-lock supabase/functions/hub-auth-invite/index.ts
       - run: node scripts/start-local-stack.mjs
       # This job owns a disposable DB: policy activation cannot overlap other suites.
-      - run: node scripts/local-validation.mjs account-access-real.spec.mjs auth-email-visual.spec.mjs auth-edge-real.spec.mjs --workers=1
+      - run: node scripts/local-validation.mjs account-access-real.spec.mjs auth-email-visual.spec.mjs auth-edge-real.spec.mjs product-tour-real.spec.mjs --workers=1
       - uses: actions/upload-artifact@v4
         if: success()
         with:
           name: acesso-senha-perfil
           path: .validation/account-captures
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: tour-primeiro-acesso
+          path: .validation/tour-captures
           retention-days: 7
       - if: always()
         run: supabase stop --no-backup

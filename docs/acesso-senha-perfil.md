@@ -1,6 +1,10 @@
 # Acesso por senha e perfil de trabalho
 
-Entrega em revisão, baseada na main `123b943228e122498c5148f19ceb2dd79d661c3b`. **Auth novo ainda não aplicado em produção.** Domínio oficial: https://hub.decifaz.com.br/. CNAME e HTTPS 200 confirmados, com certificado de renovação automática. O domínio aponta para o deployment publicado anterior, sem publicar o novo Auth.
+Publicação do #57 concluída em 05/12/2026, candidato `3a23c283a5406bb6b2142257777c5560dfe715c3`, merge `78b18dfc8cc4900afaa05479b7dc1ee355153960`. Domínio oficial: https://hub.decifaz.com.br/, deployment `dpl_Fnj5xUc2rDqhgfeZR4iV2JUDtQBs`, READY e SHA conferidos. Migrações `20261204010000` e `20261204020000` aplicadas; exigência de senha/perfil ativada após a publicação compatível.
+
+Conferência de publicação: 57 tabelas anteriores preservadas por contagem/digest privado; fotos privadas, RPCs protegidas, valores financeiros protegidos, geração interna ativa e e-mail de avisos desligado. SMTP preservado; cinco templates, redirects e cadastro público desligado verificados. Único canário de recuperação autorizado chegou à Caixa de entrada; link não consumido e senha não alterada. Endpoints de convite, espaços e cadastro negaram requisições sem sessão (401). A chave da Edge é somente de envio; não ampliamos permissões para consultar recursos administrativos do provedor. Nenhuma identidade foi simulada nem foram criados dados de teste em produção.
+
+CI do candidato: [Interface](https://github.com/viniciusfs-seno/decifaz-hub/actions/runs/47499564259), [Supabase, Auth e navegador](https://github.com/viniciusfs-seno/decifaz-hub/actions/runs/47499564337). Testes autenticados e alterações foram feitos no ambiente isolado; smoke de produção conferiu a tela de senha e as fronteiras anônimas.
 
 ## Como funciona
 
@@ -57,7 +61,7 @@ Somente contas `@example.invalid`, Supabase local e Mailpit. A suíte de perfil 
 
 Revisão de Chromium não equivale a teste de Outlook/Gmail ou entrega externa. Resultados e SHA/checks finais ficam no PR. Não apresentar validação local como CI aprovado.
 
-## Publicação e recuperação — não executar nesta entrega
+## Publicação e recuperação
 
 | Ordem | Artefato / ação | Verificação | Recuperação |
 |---|---|---|---|
@@ -77,8 +81,8 @@ Os ensaios históricos que montam diretórios de migração usam `scripts/upgrad
 
 A troca de templates e frontend ocorre numa janela controlada: preparar os artefatos antes, concluir ambos antes de abrir novos convites ou ativar a exigência. Um frontend antigo não entende o novo retorno por fragmento; um frontend novo não deve ser anunciado com templates antigos. Usar somente o endereço canônico para a gestão de convites, conforme a origem permitida pela Edge. Recuperação após a restrição mantém o par frontend/templates de senha compatível.
 
-Após todos os critérios das fases anteriores, a ativação administrativa é `update hub_private.account_settings set enforced=true where singleton;`. Conferir com `select enforced from hub_private.account_settings;`. Não executar isso no banco hospedado nesta entrega. Após a ativação, não usar a desativação da exigência como rollback de frontend.
+Após todos os critérios das fases anteriores, a ativação administrativa é `update hub_private.account_settings set enforced=true where singleton;`. Conferir com `select enforced from hub_private.account_settings;`. Aplicada e conferida na publicação autorizada do #57. Após a ativação, não usar a desativação da exigência como rollback de frontend.
 
 Variáveis privadas da Edge: `HUB_AUTH_MAIL_MODE=off|mailpit|resend`, `HUB_AUTH_PORTAL_URL`, `HUB_AUTH_MAIL_FROM`, `HUB_AUTH_MAILPIT_URL` somente local, `HUB_AUTH_REAL_SEND=approved`, `HUB_AUTH_RESEND_KEY`. Chave administrativa nativa da Edge nunca recebe prefixo VITE. Exemplo sanitizado em `supabase/functions/hub-auth-invite/.env.example`.
 
-Antes do corte, provisionar o mailer privadamente e conferir recuperação dos integrantes existentes. Nenhum e-mail de teste real sem autorização específica. Não modificar cron, avisos internos, `HUB_NOTICE_MAIL_MODE` ou compartilhamento experimental. Produção e dados reais preservados nesta entrega.
+Antes do corte, provisionar o mailer privadamente e conferir recuperação dos integrantes existentes. Nenhum e-mail de teste real sem autorização específica. Não modificar cron, avisos internos, `HUB_NOTICE_MAIL_MODE` ou compartilhamento experimental. A publicação preservou registros e vínculos reais. Depois da restrição, o deployment acima é o primeiro artefato de recuperação compatível com senha, perfil e templates; não retornar ao frontend anterior de magic links.

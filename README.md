@@ -1,6 +1,8 @@
 # Decifaz Hub
 
-Em revisão: [acesso por senha, convites, cadastro guiado e e-mails Decifaz](docs/acesso-senha-perfil.md). Inclui ativação e recuperação; ainda não altera o Auth de produção. Domínio oficial escolhido: **https://hub.decifaz.com.br/**.
+Publicado: [acesso por senha, convites, cadastro guiado e e-mails Decifaz](docs/acesso-senha-perfil.md), com ativação e recuperação documentadas. Domínio oficial: **https://hub.decifaz.com.br/**.
+
+[Conhecer o portal](docs/tour-portal.md): orientação curta no primeiro acesso preparado desta versão, com Pular e acesso permanente em **Ajuda → Conhecer o portal**. Estado por pessoa no servidor, inclusive entre dispositivos; passos conforme as permissões.
 
 Ferramentas de design: [configuração reproduzível do Impeccable](docs/impeccable-configuracao.md), incluindo hooks em worktrees Windows e conferência do índice sem alterar a identidade visual.
 
@@ -124,7 +126,7 @@ Busca por registros autorizados, publicação e rotina inicial dos sócios: [Bus
 Busca por registros autorizados, publicação e rotina inicial dos sócios: [Busca global](docs/busca-global.md).
 ## Avisos em homologação
 
-Central, preferências e processamento sem navegador: [roteiro funcional, configuração e recuperação](docs/avisos-agendados.md). Geração agendada e e-mail de produção permanecem desativados; testes somente com dados fictícios e Mailpit.
+Central, preferências e processamento sem navegador: [roteiro funcional, configuração e recuperação](docs/avisos-agendados.md). Geração de avisos internos ativa em produção; e-mail dos avisos permanece desligado. Testes de alteração usam somente dados fictícios e Mailpit.
 
 Publicação futura com **somente avisos internos e e-mail desligado**: [roteiro único #42 → #43](docs/publicacao-avisos.md).
 
