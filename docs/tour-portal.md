@@ -10,6 +10,8 @@ Depois de preparar senha/perfil e entrar em um espaço ativo, esta versão abre 
 
 O tour não navega por registros nem executa ações. Não gera recorrências, aceita convites, envia e-mails, registra pagamentos ou inicia captura de tela. Mantém filtros, rascunhos e contexto; navegação para o guia só ocorre por escolha explícita. Não interrompe uma ficha, um campo em edição, rascunho não salvo ou outro diálogo. Alvos ausentes/recolhidos não impedem a orientação: o caminho textual continua disponível.
 
+Cada passo inclui um recorte ilustrativo do controle com o caminho para encontrá-lo. O destaque na interface preserva a luminosidade do controle real e o diálogo usa um espaço livre ao lado, acima ou abaixo. No celular, o menu aparece temporariamente para orientar os passos de navegação. O tour restaura a rolagem e os grupos que expandiu. Se o controle não estiver visível ou a janela não comportar ambos, o recorte e o caminho continuam disponíveis. Os recortes são desenhados na interface com rótulos do portal e não incluem capturas de dados reais.
+
 Os passos usam as mesmas capacidades da navegação. Comercial não recebe o passo financeiro nem Equipe; textos distinguem consulta de edição. Valores e dados de registros nunca entram no conteúdo. Áudio continua desativado no compartilhamento experimental, cujos limites não mudaram.
 
 ## Persistência e segurança
