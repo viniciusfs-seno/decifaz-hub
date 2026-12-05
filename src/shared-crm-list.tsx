@@ -16,6 +16,8 @@ export function SharedCrmList({client,workspace,revision,data,triage,open,add,st
  const restore=useRef(true),loadedQuery=useRef(''),focusedRow=useRef('')
  const queryKey=JSON.stringify([workspace,filter.query,filter.stage,filter.owner,filter.priority,filter.sort,filter.offset])
  const visibleResult=loadedQuery.current===queryKey?result:undefined
+ const queryPending=busy||(!visibleResult&&!error)
+ const total=visibleResult?.total??0
  useLayoutEffect(()=>{
   if(busy)return
   if(!visibleResult){if(error&&focusedRow.current&&document.activeElement===document.body)document.querySelector<HTMLElement>('[aria-label="Buscar leads"]')?.focus();focusedRow.current='';return}
@@ -38,9 +40,9 @@ export function SharedCrmList({client,workspace,revision,data,triage,open,add,st
  const select=(id:string,edit=false)=>{const lead=result?.rows.find(l=>l.id===id);if(lead){setPosition({y:scrollY,id});(edit?start:open)(lead)}}
  async function download(){setError('');const r=await client.rpc('hub_crm_export',params);if(r.error){setError('Não foi possível exportar o recorte completo.');return}const url=URL.createObjectURL(new Blob(['\uFEFF'+r.data],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='decifaz-crm.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
  if(review&&!triage)return <RegularizationQueue client={client} workspace={workspace} revision={revision} open={open} close={()=>setReview(false)}/>
- return <>{!triage&&<div className="actions"><button className="button" onClick={()=>setReview(true)}>Regularização cadastral</button></div>}<CRM triage={triage} data={{...data,leads:visibleResult?.rows.map(fullLead)??[],team:visibleResult?.owners??[]}} open={id=>select(id)} start={id=>select(id,true)} add={add} server={{people,filter,setFilter:next=>{setPosition({y:0,id:''});setFilter(next)},total:visibleResult?.total??0,busy,refreshing:busy&&!!visibleResult,download}}/>
+ return <>{!triage&&<div className="actions"><button className="button" onClick={()=>setReview(true)}>Regularização cadastral</button></div>}<CRM triage={triage} data={{...data,leads:visibleResult?.rows.map(fullLead)??[],team:visibleResult?.owners??[]}} open={id=>select(id)} start={id=>select(id,true)} add={add} server={{people,filter,setFilter:next=>{setPosition({y:0,id:''});setFilter(next)},total,busy:queryPending,refreshing:queryPending&&!!visibleResult,download}}/>
   {error&&<p role="alert">{error} <button className="button" onClick={()=>setRetry(n=>n+1)}>Tentar novamente</button></p>}
-  <nav className="pagination" aria-label="Páginas do CRM"><button className="button" disabled={busy||filter.offset===0} onClick={()=>{setPosition({y:0,id:''});setFilter({...filter,offset:Math.max(0,filter.offset-25)})}}>Página anterior</button><span role="status">{busy?'Consultando…':`${result?.total?filter.offset+1:0}–${Math.min(filter.offset+25,result?.total??0)} de ${result?.total??0} estabelecimentos`}</span><button className="button" disabled={busy||filter.offset+25>=(result?.total??0)} onClick={()=>{setPosition({y:0,id:''});setFilter({...filter,offset:filter.offset+25})}}>Próxima página</button></nav>
+  <nav className="pagination" aria-label="Páginas do CRM"><button className="button" disabled={queryPending||!visibleResult||filter.offset===0} onClick={()=>{setPosition({y:0,id:''});setFilter({...filter,offset:Math.max(0,filter.offset-25)})}}>Página anterior</button><span role="status">{queryPending?'Consultando…':`${total?filter.offset+1:0}–${Math.min(filter.offset+25,total)} de ${total} estabelecimentos`}</span><button className="button" disabled={queryPending||!visibleResult||filter.offset+25>=total} onClick={()=>{setPosition({y:0,id:''});setFilter({...filter,offset:filter.offset+25})}}>Próxima página</button></nav>
   <p className="view-hint">{triage?'Triagem':'CRM'}: 25 registros por página. Tabela e Kanban exibem esta página; a contagem e o CSV abrangem todo o recorte.</p>
  </>
 }

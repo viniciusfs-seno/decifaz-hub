@@ -80,6 +80,43 @@ test('Login por senha e cadastro guiado mantêm dados entre etapas no celular',a
  }finally{sql('update hub_private.account_settings set enforced=false');const photos=await f.admin.storage.from('hub-profile-photos').list(f.owner.id);if(photos.data?.length)await f.admin.storage.from('hub-profile-photos').remove(photos.data.map(p=>f.owner.id+'/'+p.name));await f.cleanup()}
 })
 
+test('Perfil argentino no celular preserva revisão, privacidade e fallback manual',async({page})=>{
+ test.skip(process.env.HUB_REAL_E2E!=='1','Somente ambiente local')
+ const f=await operationalFixture();let path
+ try{
+  const saved=await profile(f,f.owner);path=saved.path
+  await page.setViewportSize({width:390,height:844})
+  await page.addInitScript(session=>localStorage.setItem('sb-127-auth-token',JSON.stringify(session)),f.owner.session)
+  await page.route('https://apis.datos.gob.ar/georef/**',route=>route.abort())
+  await page.goto('/');await page.getByRole('button',{name:'Meu cadastro',exact:true}).click()
+  await page.getByRole('button',{name:'Continuar',exact:true}).click()
+  await page.getByLabel('País de atuação').selectOption('AR')
+  await expect(page.getByLabel('UF de atuação')).toHaveCount(0)
+  await page.getByLabel('Telefone com código do país',{exact:true}).fill('+54 11 5555 0100')
+  await page.getByRole('button',{name:'Sugerir província'}).click()
+  await expect(page.getByRole('status').filter({hasText:'Consulta indisponível'})).toBeVisible()
+  await page.route('https://apis.datos.gob.ar/georef/api/v2.0/localidades?**',route=>route.fulfill({json:{localidades:[{nombre:'Buenos Aires',provincia:{nombre:'Ciudad Autónoma de Buenos Aires'}}]}}),{times:1})
+  await page.getByLabel('Pesquisar localidade',{exact:true}).fill('Buenos')
+  await page.getByRole('button',{name:'Buscar localidade'}).press('Enter')
+  await page.getByRole('list',{name:'Sugestões de localização'}).getByRole('button').press('Enter')
+  await expect(page.getByLabel('Província ou Cidade Autônoma')).toHaveValue('Ciudad Autónoma de Buenos Aires')
+  await expect(page.getByLabel('Localidade',{exact:true})).toHaveValue('Buenos Aires')
+  await page.getByLabel('Código postal argentino (CPA)',{exact:true}).fill('c1000abc')
+  await page.getByRole('button',{name:'Continuar',exact:true}).press('Enter')
+  await expect(page.getByText(/Argentina · C1000ABC/)).toBeVisible()
+  await page.getByRole('button',{name:'Ativar tema escuro'}).click()
+  mkdirSync('.validation/account-captures',{recursive:true});await page.screenshot({path:'.validation/account-captures/perfil-argentina-mobile.png'})
+  await page.getByRole('button',{name:'Salvar meu cadastro'}).click()
+  await expect(page.getByRole('heading',{name:'Fila de ações',exact:true})).toBeVisible()
+  const after=await checked(f.owner.client.rpc('hub_account_status'))
+  expect(after.profile).toMatchObject({work_country:'AR',work_uf:'',work_postal_code:'C1000ABC',work_region:'Ciudad Autónoma de Buenos Aires',revision:2})
+  expect((await checked(f.owner.client.rpc('hub_save_my_profile',{expected_revision:1,body:saved.body}))).status).toBe('conflict')
+  const legacySave=await checked(f.owner.client.rpc('hub_save_my_profile',{expected_revision:2,body:{...saved.body,phone:'+541155550100',work_uf:'',work_city:'Buenos Aires'}}))
+  expect(legacySave.current).toMatchObject({work_country:'AR',work_region:'Ciudad Autónoma de Buenos Aires',work_postal_code:'C1000ABC',revision:3})
+  expect((await f.restricted.client.rpc('hub_team_profiles',{w:f.workspace})).error?.code).toBe('42501')
+ }finally{if(path)await f.admin.storage.from('hub-profile-photos').remove([path]);await f.cleanup()}
+})
+
 test('Pré-expansão mantém sessão autorizada; recusa e falha de rede não abrem o Hub',async({page})=>{
  test.skip(process.env.HUB_REAL_E2E!=='1','Somente ambiente local')
  const f=await operationalFixture()

@@ -41,7 +41,7 @@ export function LeadDetails({lead,solutions,allowed,save,onSaved,classifications
    <label>Nome da empresa<input required autoComplete="organization" value={draft.name} onChange={e=>setDraft({...draft,name:e.target.value})}/></label>
    <div data-review-field="segment"><ClassificationSelect label="Segmento" kind="segment" items={classifications} value={draft.profile.segment_id??''} legacy={draft.segment} on={id=>setDraft({...draft,segment:option('segment',id)?.label??draft.segment,profile:{...draft.profile,segment_id:id}})}/></div>
   </div><p className="view-hint">Somente o nome é obrigatório para começar. Classifique e complemente quando houver informação confiável.</p>
-  <SecondaryFields title="Localização"><div className="pilot-fields"><LeadAddress city={draft.city} profile={draft.profile} on={(city,patch)=>setDraft({...draft,city,profile:{...draft.profile,...patch}})}/></div></SecondaryFields>
+  <SecondaryFields title="Localização"><div className="pilot-fields"><LeadAddress identity={lead?.id} city={draft.city} profile={draft.profile} on={(city,patch)=>setDraft({...draft,city,profile:{...draft.profile,...patch}})}/></div></SecondaryFields>
   <SecondaryFields title="Canais e contato"><div className="pilot-fields">
    <PhoneField value={draft.profile.whatsapp??''} on={v=>setDraft({...draft,profile:{...draft.profile,whatsapp:v,phone_kind:draft.profile.phone_kind??(lead?'legacy':'br')}})} kind={draft.profile.phone_kind??(lead?'legacy':'br')} setKind={v=>profile('phone_kind',v)}/>
    {fields[1][1].filter(([key])=>key!=='whatsapp').map(([key,label])=><label key={key}>{label}<input type={key==='website'?'url':'text'} value={String(draft.profile[key]??'')} onChange={e=>profile(key,e.target.value)}/></label>)}

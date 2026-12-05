@@ -1,5 +1,6 @@
+import {postalCode} from './address-lookup.ts'
 export type ImportBody={name:string;segment?:string;city?:string;notes?:string;profile:Record<string,string>}
-export const importFields=[['name','Nome da empresa'],['segment','Segmento'],['city','Cidade'],['region','Bairro / região'],['address','Endereço'],['whatsapp','WhatsApp'],['instagram','Instagram'],['website','Site'],['contact','Responsável do estabelecimento'],['contactInfo','Contato do responsável'],['origin','Origem'],['owner','Responsável Decifaz'],['needs','Necessidades a verificar'],['notes','Observações / evidências'],['segment_id','segment_id'],['origin_id','origin_id'],['origin_other','Outra origem'],['owner_id','owner_id'],['municipality_id','municipality_id'],['uf','UF'],['postal_code','CEP'],['district','Bairro'],['street','Logradouro'],['number','Número'],['complement','Complemento'],['phone_kind','Tratamento do telefone']] as const
+export const importFields=[['name','Nome da empresa'],['segment','Segmento'],['city','Cidade'],['region','Bairro / região'],['address','Endereço'],['whatsapp','WhatsApp'],['instagram','Instagram'],['website','Site'],['contact','Responsável do estabelecimento'],['contactInfo','Contato do responsável'],['origin','Origem'],['owner','Responsável Decifaz'],['needs','Necessidades a verificar'],['notes','Observações / evidências'],['segment_id','segment_id'],['origin_id','origin_id'],['origin_other','Outra origem'],['owner_id','owner_id'],['municipality_id','municipality_id'],['uf','UF'],['postal_code','CEP ou código postal'],['country','País (ISO)'],['address_region','Estado ou província'],['site_type','Tipo de sede'],['district','Bairro'],['street','Logradouro'],['number','Número'],['complement','Complemento'],['phone_kind','Tratamento do telefone']] as const
 export function parseCsv(text:string){
  const source=text.replace(/^\uFEFF/,'');const header=source.split(/\r?\n/,1)[0]
  const delimiter=([',',';','\t'].map(c=>[c,header.split(c).length] as const).sort((a,b)=>b[1]-a[1])[0][0])
@@ -24,6 +25,8 @@ export function parseCsv(text:string){
 export function mappedBody(row:string[],mapping:Record<string,string>):ImportBody{
  const body:ImportBody={name:'',profile:{}}
  for(const [field,column] of Object.entries(mapping)){if(column==='')continue;const value=(row[Number(column)]??'').trim();if(['name','segment','city','notes'].includes(field))Object.assign(body,{[field]:value});else body.profile[field]=value}
+ if(body.profile.country)body.profile.country=body.profile.country.toUpperCase()
+ if(body.profile.postal_code)body.profile.postal_code=postalCode(body.profile.country||'BR',body.profile.postal_code)
  return body
 }
 export async function importRowId(workspace:string,user:string,file:string,index:number){

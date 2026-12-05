@@ -1,6 +1,7 @@
 import {test,expect} from '@playwright/test'
 import {operationalFixture,checked} from './helpers/operational-fixture.mjs'
 import fs from 'node:fs'
+import {randomUUID} from 'node:crypto'
 test.skip(process.env.HUB_REAL_E2E!=='1','Supabase local obrigatório')
 test('Cadastro: IDs estáveis, arquivo, legado, responsável ativo, verificação, isolamento e API',async()=>{
  const f=await operationalFixture()
@@ -21,6 +22,48 @@ test('Cadastro: IDs estáveis, arquivo, legado, responsável ativo, verificaçã
   const csv=await checked(f.owner.client.rpc('hub_crm_export',{w:f.workspace}));expect(csv).toContain('"segment_id"');expect(csv).toContain('"food"');expect(csv).not.toContain('2400,00')
  }finally{await f.cleanup()}
 })
+
+test('Sede internacional: busca, CSV, API, mudança de país e entrada manual',async({page})=>{
+ const f=await operationalFixture();test.setTimeout(60000)
+ try{
+  const foreign={name:'Empresa argentina fictícia',city:'Rosario',profile:{country:'AR',address_region:'Santa Fe',postal_code:'S2000ABC',site_type:'physical',street:'Calle Ficticia',number:'25'}}
+  const args={w:f.workspace,operation_id:randomUUID(),body:foreign,initial_stage:'Identificado'}
+  expect((await checked(f.owner.client.rpc('hub_import_lead',{...args,body:{...foreign,profile:{...foreign.profile,postal_code:'12345678'}}}))).status).toBe('invalid')
+  const imported=await checked(f.owner.client.rpc('hub_import_lead',{...args,decision:'create'}))
+  expect(imported.status).toBe('created')
+  const row=await checked(f.owner.client.from('hub_leads').select('*').eq('workspace_id',f.workspace).eq('name',foreign.name).single())
+  expect(row.profile).toMatchObject(foreign.profile)
+  expect((await checked(f.owner.client.rpc('hub_crm_export',{w:f.workspace,q:'Argentina'}))).split('\n').at(1)).toContain('"S2000ABC"')
+  expect((await f.owner.client.rpc('hub_save_lead',{w:f.other,l:row.id,expected_revision:row.revision,body:foreign})).error?.code).toBe('42501')
+  const none=await checked(f.owner.client.rpc('hub_save_lead',{w:f.workspace,l:null,expected_revision:null,body:{name:'Empresa remota fictícia',city:'Lisboa',profile:{country:'PT',site_type:'none'}}}))
+  expect(none.current.profile.site_type).toBe('none')
+
+  await page.addInitScript(session=>localStorage.setItem('sb-127-auth-token',JSON.stringify(session)),f.owner.session)
+  await page.goto('/');await page.getByRole('navigation').getByRole('button',{name:'Captação e CRM',exact:true}).click()
+  await page.getByRole('button',{name:foreign.name,exact:true}).click();await page.getByText('Editar dados do estabelecimento',{exact:true}).click()
+  await page.getByRole('button',{name:'Localização',exact:true}).click()
+  await expect(page.getByLabel('País',{exact:true})).toHaveValue('AR')
+  await expect(page.getByLabel('Código postal argentino (CPA)',{exact:true})).toHaveValue('S2000ABC')
+  let release;const wait=new Promise(resolve=>{release=resolve})
+  const requested=page.waitForRequest(req=>req.url().includes('/v2.0/direcciones'))
+  await page.route('https://apis.datos.gob.ar/**',async route=>{await wait;await route.fulfill({json:{direcciones:[{nomenclatura:'Sugestão fictícia',calle:{nombre:'Não aplicar'}}]}}).catch(()=>{})})
+  await page.getByRole('button',{name:'Sugerir endereço da sede'}).click();await requested
+  await page.getByLabel('País',{exact:true}).selectOption('PT');release()
+  await expect(page.getByRole('list',{name:'Sugestões de localização'})).toHaveCount(0)
+  await expect(page.getByLabel('Logradouro',{exact:true})).toHaveValue('')
+  await page.getByLabel('País',{exact:true}).selectOption('AR');await expect(page.getByLabel('Logradouro',{exact:true})).toHaveValue('Calle Ficticia')
+  await page.getByLabel('País',{exact:true}).selectOption('PT')
+  await page.getByLabel('Estado, província ou região',{exact:true}).fill('Lisboa')
+  await page.getByLabel('Cidade',{exact:true}).fill('Lisboa')
+  await page.getByLabel('Código postal',{exact:true}).fill('1234-567')
+  await page.getByRole('button',{name:'Salvar estabelecimento',exact:true}).click()
+  await expect(page.locator('.lead-details').getByText('Ficha salva.',{exact:true})).toBeVisible()
+  const latest=await checked(f.owner.client.from('hub_leads').select('profile,revision').eq('id',row.id).single())
+  expect(latest.profile).toMatchObject({country:'PT',postal_code:'1234-567',address_region:'Lisboa',uf:'',municipality_id:''})
+  expect((await checked(f.owner.client.rpc('hub_save_lead',{w:f.workspace,l:row.id,expected_revision:row.revision,body:foreign}))).status).toBe('conflict')
+  fs.mkdirSync('.validation/commercial-registration',{recursive:true});await page.screenshot({path:'.validation/commercial-registration/sede-internacional.png'})
+ }finally{await f.cleanup()}
+})
 test('Cadastro: CEP opcional, resposta atrasada, edição preservada, telefone, teclado e celular',async({page})=>{
  const f=await operationalFixture();test.setTimeout(90000)
  try{
@@ -29,7 +72,7 @@ test('Cadastro: CEP opcional, resposta atrasada, edição preservada, telefone, 
   await page.getByRole('button',{name:'Localização',exact:true}).click();await page.getByLabel('CEP',{exact:true}).fill('00000000')
   let release;const gate=new Promise(r=>release=r);const requested=page.waitForRequest(r=>r.url().includes('viacep.com.br'))
   await page.route('https://viacep.com.br/**',async route=>{await gate;await route.fulfill({contentType:'application/json',body:JSON.stringify({uf:'CE',ibge:'2304400',localidade:'Fortaleza',bairro:'Bairro fictício',logradouro:'Sugestão fictícia'})})},{times:1})
-  await page.getByRole('button',{name:'Sugerir endereço pelo CEP'}).click();await requested;await page.getByLabel('Logradouro',{exact:true}).fill('Rua digitada durante a consulta');release();await expect(page.getByRole('status').filter({hasText:'Sugestões aplicadas'})).toBeVisible();await expect(page.getByLabel('Logradouro',{exact:true})).toHaveValue('Rua digitada durante a consulta')
+  await page.getByRole('button',{name:'Sugerir endereço pelo CEP'}).click();await requested;await page.getByLabel('Logradouro',{exact:true}).fill('Rua digitada durante a consulta');release();await page.getByRole('list',{name:'Sugestões de localização'}).getByRole('button').first().click();await expect(page.getByRole('status').filter({hasText:/Sugestões aplicadas|campos preenchidos foram preservados/})).toBeVisible();await expect(page.getByLabel('Logradouro',{exact:true})).toHaveValue('Rua digitada durante a consulta')
   await page.route('https://viacep.com.br/**',route=>route.abort());await page.getByRole('button',{name:'Sugerir endereço pelo CEP'}).click();await expect(page.getByRole('status').filter({hasText:'CEP indisponível'})).toBeVisible()
   await page.getByRole('button',{name:'Canais e contato',exact:true}).click();await page.getByLabel('WhatsApp',{exact:true}).fill('+44 20 7946 0000');await page.getByLabel('Tratamento do telefone').selectOption('international')
   await page.getByRole('button',{name:'Salvar estabelecimento',exact:true}).click();await expect(page.locator('.lead-details').getByText('Ficha salva.',{exact:true})).toBeVisible();const row=await checked(f.owner.client.from('hub_leads').select('profile').eq('id',f.prospect).single());expect(row.profile.street).toBe('Rua digitada durante a consulta');expect(row.profile.phone_normalized).toBe('+442079460000');expect(row.profile.segment_id).toBe('food')
