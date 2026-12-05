@@ -1,3 +1,4 @@
+import {copySupabaseConfig,upgradeCommandError} from './upgrade-config.mjs'
 import {spawnSync} from 'node:child_process'
 import {mkdirSync,readFileSync,readdirSync,copyFileSync,writeFileSync} from 'node:fs'
 import {resolve,join} from 'node:path'
@@ -8,7 +9,7 @@ import {operationalFixture} from '../e2e/helpers/operational-fixture.mjs'
 import {registryFixture} from './registry-preview-fixture.mjs'
 import {sql} from '../e2e/helpers/local-db.mjs'
 if(!process.argv.includes('--reset-local-fixtures'))throw Error('Somente descartável; exige --reset-local-fixtures e prévia parada.')
-const run=(bin,args,extra={})=>{const r=spawnSync(bin,args,{encoding:'utf8',shell:bin==='npx'&&process.platform==='win32',...extra});if(r.status!==0)throw Error('Ensaio local recusado: '+bin);return r.stdout}
+const run=(bin,args,extra={})=>{const r=spawnSync(bin,args,{encoding:'utf8',shell:bin==='npx'&&process.platform==='win32',...extra});if(r.status!==0)throw upgradeCommandError(bin,args,r);return r.stdout}
 const cli=args=>run('npx',['--yes','supabase@3.0.0',...args])
 const values=Object.fromEntries(cli(['status','-o','env']).split(/\r?\n/).flatMap(l=>{const m=l.match(/^([A-Z_]+)="(.*)"$/);return m?[[m[1],m[2]]]:[]}))
 if(values.API_URL!=='http://127.0.0.1:54321')throw Error('Somente ambiente local.')
@@ -31,7 +32,7 @@ try{
  const digest=()=>sql(`select md5(jsonb_build_object('members',(select jsonb_agg(to_jsonb(x) order by user_id) from public.hub_members x where workspace_id='${f.workspace}'),'contracts',(select jsonb_agg(to_jsonb(x) order by id) from public.hub_contracts x where workspace_id='${f.workspace}'),'documents',(select jsonb_agg(to_jsonb(x) order by id) from public.hub_private_documents x where workspace_id='${f.workspace}'),'bills',(select jsonb_agg(to_jsonb(x) order by id) from public.hub_internal_bills x where workspace_id='${f.workspace}'),'events',(select jsonb_agg(to_jsonb(x) order by id) from public.hub_registry_events x where workspace_id='${f.workspace}'))::text)`)
  const before=digest();await frontend(baseline,'anterior')
  for(const version of versions){
-  const phase=join(root,version),dir=join(phase,'supabase');mkdirSync(join(dir,'migrations'),{recursive:true});copyFileSync('supabase/config.toml',join(dir,'config.toml'))
+  const phase=join(root,version),dir=join(phase,'supabase');mkdirSync(join(dir,'migrations'),{recursive:true});copySupabaseConfig(dir)
   const baseMigrations=join(published,'supabase','migrations')
   for(const name of readdirSync(baseMigrations))copyFileSync(join(baseMigrations,name),join(dir,'migrations',name))
   for(const name of readdirSync('supabase/migrations').filter(n=>versions.includes(n.slice(0,14))&&n.slice(0,14)<=version))copyFileSync(join('supabase/migrations',name),join(dir,'migrations',name))

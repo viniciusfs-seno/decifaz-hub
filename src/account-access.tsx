@@ -4,18 +4,18 @@ import{Eye,EyeOff,LockKeyhole,ArrowLeft}from'lucide-react'
 import{WorkflowForm}from'./workflow-form'
 import{AccountProfile,type AccountProfileRecord}from'./account-profile'
 import{AccessFrame}from'./account-layout'
-import{parseAccountReturn,authRedirect}from'./account-return'
+import{parseAccountReturn,authRedirect,accountExpansionMissing}from'./account-return'
 import './account-access.css'
 
-type AccountStatus={enforced:boolean;eligible:boolean;password_ready:boolean;password_session:boolean;profile:AccountProfileRecord|null}
+type AccountStatus={enforced:boolean;eligible:boolean;password_ready:boolean;password_session:boolean;profile:AccountProfileRecord|null;legacy?:boolean}
 type Mode='login'|'recovery'|'password'
-export function AccountAccess({client,children}:{client:SupabaseClient|null;children:(session:Session,openProfile:()=>void)=>ReactNode}){
+export function AccountAccess({client,children}:{client:SupabaseClient|null;children:(session:Session,openProfile?:()=>void)=>ReactNode}){
  const[session,setSession]=useState<Session|null>(),[loaded,setLoaded]=useState<{userId:string;token:string;value:AccountStatus}>(),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false),[retry,setRetry]=useState(0),[edit,setEdit]=useState(false)
  const status=loaded&&loaded.userId===session?.user.id&&loaded.token===session.access_token?loaded.value:undefined
  const[mode,setMode]=useState<Mode>('login'),[email,setEmail]=useState(''),[password,setPassword]=useState(''),[confirmation,setConfirmation]=useState(''),[visible,setVisible]=useState(false)
  const[returned,setReturned]=useState(()=>{const r=parseAccountReturn(location.href);if(r.clean!==location.href)history.replaceState(null,'',r.clean);return r.result})
  useEffect(()=>{if(!client)return;let live=true;void client.auth.getSession().then(r=>{if(live)setSession(r.data.session)});const{data}=client.auth.onAuthStateChange((event,next)=>{setSession(next);if(event==='PASSWORD_RECOVERY')setMode('password')});return()=>{live=false;data.subscription.unsubscribe()}},[client])
- useEffect(()=>{let live=true;setLoaded(undefined);if(session&&client)void client.rpc('hub_account_status').then(r=>{if(!live)return;if(r.error)setError('Não foi possível conferir seu cadastro. Tente novamente.');else{setLoaded({userId:session.user.id,token:session.access_token,value:r.data});setError('')}});return()=>{live=false}},[client,session?.user.id,session?.access_token,retry])
+ useEffect(()=>{let live=true;setLoaded(undefined);if(session&&client)void client.rpc('hub_account_status').then(r=>{if(!live)return;const legacy=accountExpansionMissing(r.error);if(r.error&&!legacy)setError('Não foi possível conferir seu cadastro. Tente novamente.');else{setLoaded({userId:session.user.id,token:session.access_token,value:legacy?{enforced:false,eligible:false,password_ready:true,password_session:false,profile:null,legacy:true}:r.data});setError('')}});return()=>{live=false}},[client,session?.user.id,session?.access_token,retry])
  useEffect(()=>{if(session===null&&mode==='password'){setMode('recovery');setPassword('');setConfirmation('');setError('Sua sessão expirou. Solicite um novo e-mail para definir sua senha.')}},[session,mode])
  function changeMode(next:Mode){setMode(next);setError('');setNotice('');setPassword('');setConfirmation('');setVisible(false)}
  async function signOut(){setPassword('');setConfirmation('');setEdit(false);setReturned(null);changeMode('login');await client?.auth.signOut()}
@@ -49,7 +49,7 @@ export function AccountAccess({client,children}:{client:SupabaseClient|null;chil
  if(session&&status?.enforced&&!status.eligible)return <AccessFrame title="Acesso por convite"><p>Esta conta não tem um vínculo ativo nem convite válido para o Hub. Procure a Administração para conferir seu acesso.</p><button className="button" onClick={()=>void signOut()}>Usar outra conta</button></AccessFrame>
  const settingPassword=mode!=='recovery'&&(mode==='password'||Boolean(session&&status?.enforced&&!status.password_ready)),needsPasswordLogin=Boolean(session&&status&&!status.password_session&&(status.enforced||edit))
  if(session&&status&&mode==='login'&&!settingPassword&&!needsPasswordLogin&&(status.enforced&&!status.profile||edit))return <AccountProfile key={session.user.id} client={client} session={session} initial={status.profile} required={!status.profile} saved={()=>{setEdit(false);setRetry(x=>x+1)}} leave={()=>void signOut()} close={edit&&status.profile?()=>setEdit(false):undefined}/>
- if(session&&status&&mode==='login'&&!settingPassword&&!needsPasswordLogin)return <>{children(session,()=>setEdit(true))}</>
+ if(session&&status&&mode==='login'&&!settingPassword&&!needsPasswordLogin)return <>{children(session,status.legacy?undefined:()=>setEdit(true))}</>
  const recovering=mode==='recovery',title=settingPassword?'Escolha sua senha':recovering?'Recuperar acesso':'Entre no Decifaz Hub'
  return <AccessFrame title={title} description={settingPassword?'Crie uma senha pessoal. Depois, vamos completar seu perfil de trabalho.':recovering?'Serve também para o primeiro acesso de quem já tem uma conta autorizada.':'Use seu e-mail e sua senha para acessar o espaço da equipe.'}>
  <WorkflowForm className="access-form" onSubmit={submit} aria-busy={busy}>

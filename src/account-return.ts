@@ -1,4 +1,5 @@
 export type AccountReturn={type:'invite'|'recovery'|'email_change';tokenHash:string;invite?:string}|{invalid:true}|null
+export function accountExpansionMissing(error:{code?:string;message?:string}|null){return error?.code==='PGRST202'&&Boolean(error.message?.includes('hub_account_status'))}
 export function parseAccountReturn(href:string):{result:AccountReturn;clean:string}{
  const url=new URL(href),hash=new URLSearchParams(url.hash.replace(/^#/,'')),query=url.searchParams
  const credentials=['token_hash','access_token','refresh_token','code','error','error_code','error_description']

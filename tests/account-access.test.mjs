@@ -1,6 +1,6 @@
 import test from'node:test'
 import assert from'node:assert/strict'
-import{parseAccountReturn,authRedirect}from'../src/account-return.ts'
+import{parseAccountReturn,authRedirect,accountExpansionMissing}from'../src/account-return.ts'
 import{authEmail,brandEmail}from'../supabase/functions/_shared/brand-email.mjs'
 import{inviteMailConfig,deliverInvite}from'../supabase/functions/_shared/auth-invite.mjs'
 
@@ -14,6 +14,11 @@ test('Redirecionamento usa somente origem segura, sem credenciais ou caminhos ar
  assert.equal(authRedirect('https://hub.example.invalid/path?next=outside'),'https://hub.example.invalid/')
  assert.throws(()=>authRedirect('https://private@example.invalid/'));assert.throws(()=>authRedirect('http://outside.example.invalid/'))
  assert.equal(authRedirect('http://127.0.0.1:4181/'),'http://127.0.0.1:4181/')
+})
+
+test('Compatibilidade pré-expansão aceita somente ausência específica da RPC, nunca recusa ou rede',()=>{
+ assert.equal(accountExpansionMissing({code:'PGRST202',message:'Could not find public.hub_account_status in schema cache'}),true)
+ for(const error of [null,{code:'42501',message:'hub_account_status'},{code:'PGRST202',message:'another_function'},{message:'network failed'}])assert.equal(accountExpansionMissing(error),false)
 })
 test('Emails usam identidade, texto português e credenciais somente em fragmento',()=>{
  const mail=authEmail('recovery',{siteUrl:'https://hub.example.invalid/',tokenHash:'ficticio'})

@@ -83,7 +83,7 @@ const navigation=[
 const sections=navigation.flatMap(([,items])=>[...items])
 type Section=typeof sections[number][0]|'equipe'|'convites'|'ficha'
 
-function SharedCrm({openProfile}:{openProfile:()=>void}){
+function SharedCrm({openProfile}:{openProfile?:()=>void}){
  const [searchOpen,setSearchOpen]=useState(false),recordRequest=useRef(0)
  const [contractId,setContractId]=useState('')
  const [obligationId,setObligationId]=useState(''),[dueReturn,setDueReturn]=useState(false)
@@ -383,7 +383,7 @@ function SharedCrm({openProfile}:{openProfile:()=>void}){
   </aside>
   <div className="workspace" inert={menu}><header className="topbar">
    <div className="crumb"><button className="icon mobile-menu" aria-label="Abrir navegação" aria-controls="navegacao-portal" aria-expanded={menu} onClick={()=>setMenu(!menu)}><Menu size={21}/></button><button className="text-button home-link" onClick={()=>go(workspace?'dashboard':'convites')}>Decifaz Hub</button><span className="slash">/</span><b>{pageLabel}</b></div>
-   <div className="header-actions"><button className="button compact global-search-trigger" disabled={!workspace||!ready} onClick={()=>setSearchOpen(true)} aria-label="Buscar registros" title="Buscar registros · Ctrl+K">Buscar <kbd>Ctrl K</kbd></button>{spaces.length>1&&<label className="space-switcher"><span>Espaço de trabalho</span><select disabled={busy} value={workspace} onChange={e=>{setReady(false);setError('');clearWorkspaceData();setWorkspace(e.target.value);setPage('dashboard')}}>{spaces.map(space=><option key={space.id} value={space.id}>{space.name}</option>)}</select></label>}<button className="icon theme" onClick={()=>setDark(!dark)} aria-label={dark?'Ativar tema claro':'Ativar tema escuro'}>{dark?<Sun size={19}/>:<Moon size={18}/>}</button><button className="button compact" onClick={openProfile}>Meu cadastro</button><button className="button compact" disabled={busy} onClick={signOut}>Sair</button></div>
+   <div className="header-actions"><button className="button compact global-search-trigger" disabled={!workspace||!ready} onClick={()=>setSearchOpen(true)} aria-label="Buscar registros" title="Buscar registros · Ctrl+K">Buscar <kbd>Ctrl K</kbd></button>{spaces.length>1&&<label className="space-switcher"><span>Espaço de trabalho</span><select disabled={busy} value={workspace} onChange={e=>{setReady(false);setError('');clearWorkspaceData();setWorkspace(e.target.value);setPage('dashboard')}}>{spaces.map(space=><option key={space.id} value={space.id}>{space.name}</option>)}</select></label>}<button className="icon theme" onClick={()=>setDark(!dark)} aria-label={dark?'Ativar tema claro':'Ativar tema escuro'}>{dark?<Sun size={19}/>:<Moon size={18}/>}</button>{openProfile&&<button className="button compact" onClick={openProfile}>Meu cadastro</button>}<button className="button compact" disabled={busy} onClick={signOut}>Sair</button></div>
   </header>
   <ViewStateProvider key={workspace}><SessionDrafts key={workspace+JSON.stringify(role)}><main className="pilot" id="conteudo" tabIndex={-1}>
    <div className="workspace-strip row-between"><p><span className="live-dot" aria-hidden="true"/> {spaces.find(space=>space.id===workspace)?.name??'Decifaz Hub'}</p><div className="actions">{loadingData&&ready&&<small role="status">Atualizando dados…</small>}<button className="button compact" disabled={busy||!workspace} onClick={()=>{setError('');void refreshMemberships().then(()=>reload(v=>v+1)).catch(()=>{})}}>Atualizar</button></div></div>

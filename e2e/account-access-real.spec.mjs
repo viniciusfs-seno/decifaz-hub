@@ -79,3 +79,16 @@ test('Login por senha e cadastro guiado mantêm dados entre etapas no celular',a
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true)
  }finally{sql('update hub_private.account_settings set enforced=false');const photos=await f.admin.storage.from('hub-profile-photos').list(f.owner.id);if(photos.data?.length)await f.admin.storage.from('hub-profile-photos').remove(photos.data.map(p=>f.owner.id+'/'+p.name));await f.cleanup()}
 })
+
+test('Pré-expansão mantém sessão autorizada; recusa e falha de rede não abrem o Hub',async({page})=>{
+ test.skip(process.env.HUB_REAL_E2E!=='1','Somente ambiente local')
+ const f=await operationalFixture()
+ try{
+  await page.addInitScript(session=>localStorage.setItem('sb-127-auth-token',JSON.stringify(session)),f.owner.session)
+  await page.route('**/rest/v1/rpc/hub_account_status',route=>route.fulfill({status:404,json:{code:'PGRST202',message:'Could not find public.hub_account_status in schema cache'}}))
+  await page.goto('/');await expect(page.getByRole('heading',{name:'Fila de ações',exact:true})).toBeVisible();await expect(page.getByRole('button',{name:'Meu cadastro',exact:true})).toHaveCount(0)
+  await page.route('**/rest/v1/rpc/hub_account_status',route=>route.fulfill({status:403,json:{code:'42501',message:'Denied'}}))
+  await page.reload();await expect(page.getByRole('heading',{name:'Conferindo seu cadastro',exact:true})).toBeVisible();await expect(page.getByRole('alert')).toContainText('Não foi possível conferir seu cadastro');await expect(page.getByRole('heading',{name:'Fila de ações',exact:true})).toHaveCount(0)
+  await page.route('**/rest/v1/rpc/hub_account_status',route=>route.abort());await page.getByRole('button',{name:'Tentar novamente',exact:true}).click();await expect(page.getByRole('alert')).toContainText('Não foi possível conferir seu cadastro')
+ }finally{await f.cleanup()}
+})

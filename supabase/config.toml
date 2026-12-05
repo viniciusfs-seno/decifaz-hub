@@ -17,7 +17,7 @@ enable_signup = false
 
 [auth.email]
 # Keep the email/password provider available. Public signup is blocked by auth.enable_signup above.
-enable_signup = true
+enabled = true
 enable_confirmations = true
 
 [auth.email.template.invite]

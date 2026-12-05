@@ -69,7 +69,11 @@ Revisão de Chromium não equivale a teste de Outlook/Gmail ou entrega externa. 
 
 `config.toml` local não atualiza Auth hospedado. No Supabase: Site URL canônica, redirects explícitos, signup desligado, mínimo 12, templates e notificação de senha alterada. Preservar SMTP/remetente/limites já homologados. Migração não altera SMTP. Não misturar migrações de outras branches.
 
-Importante: desligar **cadastro público global**, mantendo o provedor **e-mail/senha habilitado**. No config local: `auth.enable_signup=false`, mas `auth.email.enable_signup=true`. O CI de banco novo comprovou que desabilitar esta segunda opção também impede login. No Auth hospedado, preservar `external_email_enabled=true` e configurar `disable_signup=true`.
+Importante: desligar **cadastro público global**, mantendo o provedor **e-mail/senha habilitado**. No config local: `auth.enable_signup=false`, mas `auth.email.enabled=true`. O alias antigo `auth.email.enable_signup` também controla o provedor e está depreciado no CLI 3; o CI comprovou que desabilitá-lo impede login. No Auth hospedado, preservar `external_email_enabled=true` e configurar `disable_signup=true`.
+
+Antes da expansão, a interface reconhece apenas `PGRST202` que nomeia `hub_account_status` como RPC ausente. Mantém a sessão nos módulos já autorizados pelo banco e oculta Meu cadastro até existir a API. Recusas, problemas de rede, tabelas ausentes e outros erros não acionam essa compatibilidade. Depois da expansão, as restrições do banco continuam sendo a autoridade, inclusive se o cache da API ficar atrasado.
+
+Os ensaios históricos que montam diretórios de migração usam `scripts/upgrade-config.mjs` para copiar a configuração **e os HTMLs públicos referenciados**. O CLI carrega esses templates até no dry-run de banco; copiar só o TOML provoca `DbConfigLoadError`. O helper não copia env nem segredos, não acrescenta migrações e não altera as verificações de exclusividade/preservação. Falhas mostram somente comando, estágio, código e saída sanitizados.
 
 A troca de templates e frontend ocorre numa janela controlada: preparar os artefatos antes, concluir ambos antes de abrir novos convites ou ativar a exigência. Um frontend antigo não entende o novo retorno por fragmento; um frontend novo não deve ser anunciado com templates antigos. Usar somente o endereço canônico para a gestão de convites, conforme a origem permitida pela Edge. Recuperação após a restrição mantém o par frontend/templates de senha compatível.
 
