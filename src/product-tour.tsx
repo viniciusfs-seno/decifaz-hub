@@ -1,10 +1,11 @@
 import{useEffect,useRef,useState}from'react'
 import{createPortal}from'react-dom'
 import type{SupabaseClient}from'@supabase/supabase-js'
-import{CircleHelp,ChevronRight}from'lucide-react'
+import{CircleHelp,Search,Menu,ChevronDown,ArrowUpRight}from'lucide-react'
 import{Dialog}from'./ui'
 import{hasUnsavedEdits}from'./workflow-form'
 import{tourSteps,tourVersion,type TourCapabilities,type TourOutcome}from'./product-tour-content'
+import{useTourSpotlight}from'./product-tour-spotlight'
 import './product-tour.css'
 
 type Saved={status:TourOutcome;pending:boolean}
@@ -18,6 +19,7 @@ export function ProductTour({client,userId,workspace,capabilities,automaticAllow
  const[status,setStatus]=useState<'loading'|'unseen'|TourOutcome|'unavailable'>('loading'),[open,setOpen]=useState(false),[step,setStep]=useState(0),[notice,setNotice]=useState('')
  const manual=useRef(false),live=useRef(true),heading=useRef<HTMLHeadingElement>(null)
  const steps=tourSteps(capabilities),current=steps[step]??steps[0],last=step===steps.length-1
+ const cutout=useTourSpotlight(open,current.anchor,heading)
  useEffect(()=>{live.current=true;return()=>{live.current=false}},[])
  useEffect(()=>{
   let active=true,inFlight=false
@@ -52,12 +54,10 @@ export function ProductTour({client,userId,workspace,capabilities,automaticAllow
  },[status,automaticAllowed,open,workspace,userId])
  useEffect(()=>{
   if(!open)return
-  heading.current?.focus()
-  const target=document.querySelector<HTMLElement>('[data-tour-anchor="'+current.anchor+'"]')
-  if(!target?.getClientRects().length||target.closest('details:not([open])'))return
-  target.classList.add('product-tour-anchor')
-  return()=>{target.classList.remove('product-tour-anchor')}
- },[open,current.id,current.anchor])
+  heading.current?.focus({preventScroll:true})
+  const dialog=heading.current?.closest('dialog')
+  if(dialog)dialog.scrollTop=0
+ },[open,current.id])
  async function finish(outcome:TourOutcome,guide=false){
   setOpen(false);setStatus(outcome);write(storageKey,{status:outcome,pending:true})
   if(guide)onGuide()
@@ -71,12 +71,22 @@ export function ProductTour({client,userId,workspace,capabilities,automaticAllow
  return <>
   <button type="button" data-tour-anchor="ajuda" onClick={()=>{manual.current=true;setStep(0);setNotice('');setOpen(true)}}><CircleHelp size={17} aria-hidden="true"/><span>Conhecer o portal</span></button>
   {notice&&createPortal(<div className="product-tour-notice" role="status"><span>{notice}</span><button type="button" className="text-button" onClick={()=>setNotice('')}>Dispensar mensagem</button></div>,document.body)}
-  {open&&createPortal(<Dialog title="Conheça o portal" onClose={()=>void finish('skipped')}>
+  {open&&createPortal(<>
+   <div className="product-tour-shade" data-tour-area={current.anchor==='header'?'header':'navigation'} aria-hidden="true">{cutout&&<div className="product-tour-cutout" style={{left:cutout.left,top:cutout.top,width:cutout.right-cutout.left,height:cutout.bottom-cutout.top}}/>}</div>
+   <Dialog title="Conheça o portal" onClose={()=>void finish('skipped')}>
    <div className="dialog-body product-tour-body">
     <p className="product-tour-progress">Passo {step+1} de {steps.length}</p>
     <h3 ref={heading} tabIndex={-1} aria-describedby="product-tour-description">{current.title}</h3>
     <p id="product-tour-description">{current.body}</p>
-    <div className="product-tour-location"><strong>Onde encontrar</strong><ol aria-label="Caminho no portal">{current.path.map((part,index)=><li key={part}>{index>0&&<ChevronRight size={15} aria-hidden="true"/>}{part}</li>)}</ol></div>
+    <figure className="product-tour-location">
+     <div className={'product-tour-preview '+(current.anchor==='header'?'is-header':'')} aria-hidden="true">
+      {current.anchor==='header'?<><span className="product-tour-preview-context"><Menu size={15}/> Decifaz Hub</span><span className="product-tour-preview-target"><Search size={16}/> Buscar <kbd>Ctrl K</kbd></span></>:<>
+       <span className="product-tour-preview-context">{current.path[0]} <ChevronDown size={15}/></span>
+       <span className="product-tour-preview-target">{current.path[1]} <ArrowUpRight size={16}/></span>
+      </>}
+     </div>
+     <figcaption>Onde encontrar <span>{current.path.join(' → ')}</span></figcaption>
+    </figure>
     <p className="product-tour-hint">{current.hint}</p>
    </div>
    <div className="dialog-foot product-tour-actions">
@@ -84,6 +94,6 @@ export function ProductTour({client,userId,workspace,capabilities,automaticAllow
     <div className="actions">{step>0&&<button type="button" className="button" onClick={()=>setStep(v=>v-1)}>Anterior</button>}<button type="button" className="button primary" onClick={()=>last?void finish('completed'):setStep(v=>v+1)}>{last?'Concluir tour':'Próximo'}</button></div>
     {last&&<button type="button" className="text-button product-tour-guide" onClick={()=>void finish('completed',true)}>Concluir e abrir o guia de início</button>}
    </div>
-  </Dialog>,document.body)}
+  </Dialog></>,document.body)}
  </>
 }
