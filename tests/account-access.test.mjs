@@ -35,3 +35,11 @@ test('Convite sem autorização não gera credencial nem chama o provedor',async
  const result=await deliverInvite({inviteId:'00000000-0000-4000-8000-000000000001',config:{mode:'mailpit'},admin:{from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:{workspace_id:'fake'}})})})}),auth:{admin:{generateLink:async()=>{called=true}}}},caller:{rpc:async()=>({error:{code:'42501'}})},fetcher:async()=>{called=true}})
  assert.equal(result.state,'rejected');assert.equal(called,false)
 })
+
+test('Conta não confirmada recebe confirmação de convite mesmo se já possui senha',async()=>{
+ const id='00000000-0000-4000-8000-000000000001',email='ficticio@example.invalid';let generatedType
+ const admin={from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:{workspace_id:'fake'}})})})}),auth:{admin:{generateLink:async({type})=>{generatedType=type;return{data:{properties:{hashed_token:'fixture-only'}}}}}}}
+ const caller={rpc:async name=>({data:name==='hub_prepare_invite_mail'?{email,workspace_name:'Espaço fictício',expires_at:'2026-12-30T12:00:00Z',password_ready:true,email_confirmed:false}:[{id,state:'pending',recipient_email:email}]})}
+ const result=await deliverInvite({admin,caller,inviteId:id,config:inviteMailConfig({HUB_AUTH_MAIL_MODE:'mailpit',SUPABASE_URL:'http://127.0.0.1:54321',HUB_AUTH_PORTAL_URL:'http://127.0.0.1:4181/'}),fetcher:async()=>({ok:true,status:200})})
+ assert.equal(result.state,'accepted');assert.equal(generatedType,'invite')
+})

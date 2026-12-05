@@ -53,6 +53,16 @@ test('Auth sem registro público: convite prepara senha, recuperação preserva 
   expect(await checked(f.admin.from('hub_members').select('workspace_id').eq('user_id',recipient.id))).toHaveLength(0)
   await page.getByRole('button',{name:'Aceitar convite',exact:true}).click()
   await expect.poll(async()=> (await checked(f.admin.from('hub_members').select('workspace_id').eq('user_id',recipient.id))).length).toBe(1)
+  // Legacy unconfirmed account can already have a password: invitation must confirm it,
+  // rather than sending a normal login that Auth will reject as email_not_confirmed.
+  const pendingEmail=randomUUID()+'@example.invalid',pending=await checked(f.admin.auth.admin.createUser({email:pendingEmail,password:randomUUID(),email_confirm:false}));users.push(pending.user.id)
+  const pendingInvite=await checked(f.owner.client.rpc('hub_create_invite',{w:f.workspace,e:pendingEmail,r:['operations']}))
+  expect(await deliverInvite({caller:f.owner.client,admin:service,inviteId:pendingInvite.id,config})).toEqual({state:'accepted'})
+  const pendingPage=await open(await message(pendingEmail)),pendingPassword=randomUUID()+'Aa1!'
+  await pendingPage.getByLabel('Nova senha',{exact:true}).fill(pendingPassword);await pendingPage.getByLabel('Repita a nova senha',{exact:true}).fill(pendingPassword);await pendingPage.getByRole('button',{name:'Definir senha e continuar',exact:true}).click()
+  await expect(pendingPage.getByRole('heading',{name:'Meus convites',exact:true})).toBeVisible()
+  expect(Boolean((await checked(f.admin.auth.admin.getUserById(pending.user.id))).user.email_confirmed_at)).toBe(true)
+  expect(await checked(f.admin.from('hub_members').select('workspace_id').eq('user_id',pending.user.id))).toHaveLength(0)
   // Recovery goes through real GoTrue SMTP and the versioned template, not generateLink or a mocked provider.
   const recovery=await fetch(auth.endpoint+'/recover',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:f.owner.email})})
   expect(recovery.ok).toBe(true)

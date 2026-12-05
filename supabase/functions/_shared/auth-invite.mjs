@@ -23,7 +23,7 @@ export async function deliverInvite({caller,admin,inviteId,config,fetcher=fetch}
  if(prepared.error||!prepared.data)return{state:'rejected',code:prepared.error?.code==='P0001'?'rate_limit':'authorization'}
  const invitation=prepared.data
  if(config.mode==='mailpit'&&!fake(invitation.email))return{state:'rejected',code:'sandbox_guard'}
- let action=new URL('/?convite='+inviteId,config.portal).href,initial=!invitation.password_ready
+ let action=new URL('/?convite='+inviteId,config.portal).href,initial=!invitation.password_ready||!invitation.email_confirmed
  if(initial){
   const type=invitation.email_confirmed?'recovery':'invite',generated=await admin.auth.admin.generateLink({type,email:invitation.email,options:{redirectTo:action}})
   if(generated.error||!generated.data?.properties?.hashed_token)return{state:'rejected',code:'auth_unavailable'}

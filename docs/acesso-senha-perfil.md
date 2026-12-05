@@ -1,6 +1,6 @@
 # Acesso por senha e perfil de trabalho
 
-Entrega em revisão, baseada na main `123b943228e122498c5148f19ceb2dd79d661c3b`. **Ainda não aplicada em produção.** Domínio oficial: https://hub.decifaz.com.br/. CNAME reconhecido pela Vercel; certificado e disponibilidade HTTPS são verificados separadamente.
+Entrega em revisão, baseada na main `123b943228e122498c5148f19ceb2dd79d661c3b`. **Auth novo ainda não aplicado em produção.** Domínio oficial: https://hub.decifaz.com.br/. CNAME e HTTPS 200 confirmados, com certificado de renovação automática. O domínio aponta para o deployment publicado anterior, sem publicar o novo Auth.
 
 ## Como funciona
 
@@ -9,6 +9,8 @@ Administração → Equipe → Convites continua sendo a única entrada de novos
 Quem ainda não tem senha confirma o acesso, escolhe uma senha de pelo menos 12 caracteres e completa o cadastro. Quem já tem senha entra normalmente. Não existe tela de registro público. O convite exige **aceite explícito**: preparar a conta não cria vínculo. Revogação, expiração, autor sem autorização e membro desativado continuam protegidos.
 
 Integrantes existentes também completam o cadastro após a ativação, sem trocar UUID, papéis ou vínculos. Quem só usava link escolhe **Esqueci minha senha ou é meu primeiro acesso**. O cadastro tem três passos: foto e nome completo; telefone e UF/município/regiões de atuação; conferência. Endereço profissional/referência é opcional, sem exigir residência. Não foram acrescentados CPF, nascimento ou documentos pessoais: não são necessários à prospecção.
+
+Contas antigas que já possuem senha mas ainda não confirmaram e-mail recebem confirmação por convite e definição de senha, preservando o UUID. Não recebem apenas a orientação de login, que o Auth recusaria por e-mail não confirmado.
 
 **Meu cadastro** permite atualizar os próprios dados. Administração consulta contato e atuação em Equipe. O nome de exibição escolhido no espaço continua prioritário; nome completo é fallback. Nunca associar usuários por semelhança de nome.
 
@@ -63,6 +65,12 @@ Revisão de Chromium não equivale a teste de Outlook/Gmail ou entrega externa. 
 | 4 | Ativar `hub_private.account_settings.enforced=true` administrativamente | Conta existente prepara senha/perfil; API/Edge negam OTP/incompleto/desativado | Frontend e Edge compatíveis com senha; preservar restrição, sem restaurar magic links |
 
 `config.toml` local não atualiza Auth hospedado. No Supabase: Site URL canônica, redirects explícitos, signup desligado, mínimo 12, templates e notificação de senha alterada. Preservar SMTP/remetente/limites já homologados. Migração não altera SMTP. Não misturar migrações de outras branches.
+
+Importante: desligar **cadastro público global**, mantendo o provedor **e-mail/senha habilitado**. No config local: `auth.enable_signup=false`, mas `auth.email.enable_signup=true`. O CI de banco novo comprovou que desabilitar esta segunda opção também impede login. No Auth hospedado, preservar `external_email_enabled=true` e configurar `disable_signup=true`.
+
+A troca de templates e frontend ocorre numa janela controlada: preparar os artefatos antes, concluir ambos antes de abrir novos convites ou ativar a exigência. Um frontend antigo não entende o novo retorno por fragmento; um frontend novo não deve ser anunciado com templates antigos. Usar somente o endereço canônico para a gestão de convites, conforme a origem permitida pela Edge. Recuperação após a restrição mantém o par frontend/templates de senha compatível.
+
+Após todos os critérios das fases anteriores, a ativação administrativa é `update hub_private.account_settings set enforced=true where singleton;`. Conferir com `select enforced from hub_private.account_settings;`. Não executar isso no banco hospedado nesta entrega. Após a ativação, não usar a desativação da exigência como rollback de frontend.
 
 Variáveis privadas da Edge: `HUB_AUTH_MAIL_MODE=off|mailpit|resend`, `HUB_AUTH_PORTAL_URL`, `HUB_AUTH_MAIL_FROM`, `HUB_AUTH_MAILPIT_URL` somente local, `HUB_AUTH_REAL_SEND=approved`, `HUB_AUTH_RESEND_KEY`. Chave administrativa nativa da Edge nunca recebe prefixo VITE. Exemplo sanitizado em `supabase/functions/hub-auth-invite/.env.example`.
 
