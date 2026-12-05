@@ -19,7 +19,17 @@ test('CRM: busca/contagem/exportação completa acima de 1000, ordem estável, f
   await page.getByRole('navigation').getByRole('button',{name:'Captação e CRM',exact:true}).click()
   await page.getByLabel('Buscar leads').fill('Volume')
   await expect(page.getByRole('navigation',{name:'Páginas do CRM'})).toContainText('1–25 de 1005')
+  let applySort;const sortHeld=new Promise(resolve=>{applySort=resolve})
+  await page.route('**/rest/v1/rpc/hub_crm_page',async route=>{
+   const params=route.request().postDataJSON()
+   if(params.sort_by==='Nome'&&params.page_offset===0)await sortHeld
+   await route.continue()
+  })
+  const sorting=page.waitForRequest(r=>r.url().includes('/rpc/hub_crm_page')&&r.postDataJSON().sort_by==='Nome')
   await page.getByRole('combobox',{name:'Ordenar',exact:true}).selectOption('Nome')
+  await sorting
+  try{await expect(page.getByRole('button',{name:'Próxima página',exact:true})).toBeDisabled()}finally{applySort()}
+  await expect(page.getByRole('button',{name:'Volume fictício 0000',exact:true})).toBeVisible()
   await page.getByRole('button',{name:'Próxima página',exact:true}).click()
   await expect(page.getByRole('navigation',{name:'Páginas do CRM'})).toContainText('26–50 de 1005')
   await page.getByRole('button',{name:'Volume fictício 0025',exact:true}).click()
