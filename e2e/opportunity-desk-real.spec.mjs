@@ -17,7 +17,11 @@ test('Mesa comercial: cadastro curto, contexto, rascunho, diagnóstico, celular 
   await dialog.getByLabel('Localidade',{exact:true}).fill('Rosario')
   await dialog.getByLabel('Província ou Cidade Autônoma').fill('Santa Fe')
   await dialog.getByLabel('Código postal argentino (CPA)').fill('S2000ABC')
-  await dialog.getByRole('button',{name:'Criar oportunidade',exact:true}).click();await expect(dialog).toHaveCount(0)
+  const creation=page.waitForResponse(response=>response.request().method()==='POST'&&new URL(response.url()).pathname.endsWith('/rpc/hub_save_opportunity'))
+  await dialog.getByRole('button',{name:'Criar oportunidade',exact:true}).click()
+  const response=await creation
+  expect(response.ok(),response.ok()?'Oportunidade criada':JSON.stringify(await response.json())).toBe(true)
+  await expect(dialog).toHaveCount(0)
   const company=await checked(f.owner.client.from('hub_leads').select('city,profile').eq('workspace_id',f.workspace).eq('name','Jornada navegável · fictícia').single())
   expect(company).toMatchObject({city:'Rosario',profile:{country:'AR',address_region:'Santa Fe',postal_code:'S2000ABC',site_type:'physical'}})
   await expect(page.getByRole('heading',{name:'Atendimento digital fictício',exact:true})).toBeVisible();await page.getByLabel('Observação relevante').fill('Rascunho mantido sem obrigação de registrar cada contato');await page.getByRole('tab',{name:'Diagnóstico e soluções',exact:true}).click();await page.getByRole('tab',{name:'Negociação',exact:true}).click();await expect(page.getByLabel('Observação relevante')).toHaveValue('Rascunho mantido sem obrigação de registrar cada contato')
