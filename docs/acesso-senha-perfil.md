@@ -43,14 +43,17 @@ npm ci
 npm run check
 npm test
 npm run build
+npx --yes deno check --no-lock supabase/functions/hub-auth-invite/index.ts
 node scripts/start-local-stack.mjs
-node scripts/local-validation.mjs account-access-real.spec.mjs --workers=1
+node scripts/local-validation.mjs account-access-real.spec.mjs auth-edge-real.spec.mjs auth-email-visual.spec.mjs --workers=1
 node scripts/local-validation.mjs invite-auth-real.spec.mjs invites-real.spec.mjs shared-real.spec.mjs --workers=1
 ```
 
 Somente contas `@example.invalid`, Supabase local e Mailpit. A suíte de perfil ativa a exigência temporariamente e desativa em `finally`: não executar em paralelo à suíte legada no mesmo banco. CI usa job com banco próprio. Não resetar banco de prévia compartilhada.
 
 `password-auth.mjs` sobe GoTrue isolado com signup desligado e templates locais. Credenciais ficam em memória/ambiente de processo, nunca argv/log. Nenhuma requisição ao domínio real. Cobertura: senha inicial por convite, recuperação SMTP/Mailpit, aceite explícito, vínculo preservado, API bloqueada sem perfil ou sessão por senha, foto privada, conflito, isolamento e desativação. Capturas fictícias em `.validation/account-captures`, artifact `acesso-senha-perfil`; harness Impeccable em `.impeccable/review`.
+
+`auth-edge-real.spec.mjs` executa a entrada real da Edge em Deno, numa porta aleatória de loopback e com ambiente de correio Mailpit. Prova sessão obrigatória, origem permitida, papel administrativo, recusa de destinatário arbitrário, envio aceito, intervalo e revogação. O processo termina ao fechar o stdin do teste. Não publica função nem usa SMTP remoto.
 
 Revisão de Chromium não equivale a teste de Outlook/Gmail ou entrega externa. Resultados e SHA/checks finais ficam no PR. Não apresentar validação local como CI aprovado.
 

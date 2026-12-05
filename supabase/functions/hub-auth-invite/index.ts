@@ -4,7 +4,7 @@ import{deliverInvite,inviteMailConfig}from'../_shared/auth-invite.mjs'
 Deno.serve(async request=>{
  let config;try{config=inviteMailConfig(Deno.env.toObject())}catch{return Response.json({state:'disabled'},{status:503})}
  const origin=request.headers.get('origin'),portal=config.portal?new URL(config.portal).origin:null
- const headers={'Cache-Control':'no-store','Access-Control-Allow-Headers':'authorization,apikey,x-client-info,content-type','Access-Control-Allow-Methods':'POST,OPTIONS',...(origin===portal?{'Access-Control-Allow-Origin':origin,'Vary':'Origin'}:{})}
+ const headers={'Cache-Control':'no-store','Access-Control-Allow-Headers':'authorization,apikey,x-client-info,content-type','Access-Control-Allow-Methods':'POST,OPTIONS',...(origin&&origin===portal?{'Access-Control-Allow-Origin':origin,'Vary':'Origin'}:{})}
  const response=(value:unknown,status=200)=>Response.json(value,{headers,status})
  if(origin&&origin!==portal)return response({error:'Origem não permitida'},403)
  if(request.method==='OPTIONS')return new Response(null,{headers})
