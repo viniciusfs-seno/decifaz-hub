@@ -16,7 +16,7 @@ export async function passwordAuth(){
  await new Promise(resolve=>server.listen(0,'0.0.0.0',resolve))
  const port=server.address().port,canonical='https://hub.example.invalid',endpoint='http://127.0.0.1:54329'
  const env=Object.fromEntries(source.Config.Env.filter(line=>/^(GOTRUE_|API_EXTERNAL_URL=)/.test(line)).map(line=>{const i=line.indexOf('=');return[line.slice(0,i),line.slice(i+1)]}))
- Object.assign(env,{GOTRUE_SITE_URL:canonical+'/',GOTRUE_URI_ALLOW_LIST:canonical+'/**',API_EXTERNAL_URL:endpoint,GOTRUE_DISABLE_SIGNUP:'true',GOTRUE_MAILER_AUTOCONFIRM:'false',GOTRUE_PASSWORD_MIN_LENGTH:'12',GOTRUE_SMTP_MAX_FREQUENCY:'1s'})
+ Object.assign(env,{GOTRUE_SITE_URL:canonical+'/',GOTRUE_URI_ALLOW_LIST:canonical+'/**',API_EXTERNAL_URL:endpoint,GOTRUE_DISABLE_SIGNUP:'true',GOTRUE_EXTERNAL_EMAIL_ENABLED:'true',GOTRUE_MAILER_AUTOCONFIRM:'false',GOTRUE_PASSWORD_MIN_LENGTH:'12',GOTRUE_SMTP_MAX_FREQUENCY:'1s'})
  for(const type of ['INVITE','RECOVERY','EMAIL_CHANGE','MAGIC_LINK'])env['GOTRUE_MAILER_TEMPLATES_'+type]='http://host.docker.internal:'+port+'/'+type.toLowerCase()+'.html'
  const args=['run','--detach','--name',name,'--network','supabase_network_decifaz-hub-e2e','--add-host','host.docker.internal:host-gateway','-p','127.0.0.1:54329:9999']
  for(const key of Object.keys(env))args.push('--env',key)
