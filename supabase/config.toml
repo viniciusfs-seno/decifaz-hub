@@ -12,6 +12,34 @@ enabled = false
 
 [auth]
 site_url = "http://127.0.0.1:4181"
+minimum_password_length = 12
+enable_signup = false
+
+[auth.email]
+# Keep the email/password provider available. Public signup is blocked by auth.enable_signup above.
+enabled = true
+enable_confirmations = true
+
+[auth.email.template.invite]
+subject = "Decifaz Hub · Seu convite para a equipe"
+content_path = "./supabase/templates/invite.html"
+
+[auth.email.template.recovery]
+subject = "Decifaz Hub · Defina sua senha"
+content_path = "./supabase/templates/recovery.html"
+
+[auth.email.template.email_change]
+subject = "Decifaz Hub · Confirme seu novo e-mail"
+content_path = "./supabase/templates/email_change.html"
+
+[auth.email.template.magic_link]
+subject = "Decifaz Hub · Acesse com sua senha"
+content_path = "./supabase/templates/magic_link.html"
+
+[auth.email.notification.password_changed]
+enabled = true
+subject = "Decifaz Hub · Sua senha foi alterada"
+content_path = "./supabase/templates/password_changed.html"
 
 [functions.hub-workspaces]
 verify_jwt = false
@@ -24,4 +52,7 @@ verify_jwt = false
 
 
 [functions.hub-screen-ice]
+verify_jwt = false
+
+[functions.hub-auth-invite]
 verify_jwt = false

@@ -69,7 +69,12 @@ test('Confiabilidade financeira: fotografia completa, 25 revisões, correção p
   await page.route('**/rest/v1/rpc/hub_financial_week_history',route=>route.abort());await region.getByRole('button',{name:'Atualizar posição financeira',exact:true}).click();await expect(region.getByRole('alert')).toContainText('Não foi possível consultar o histórico');await page.unroute('**/rest/v1/rpc/hub_financial_week_history');await region.getByRole('button',{name:'Tentar histórico novamente',exact:true}).click();await expect(region.getByText('Página 2 · 26 revisões registradas',{exact:true})).toBeVisible()
   // A concurrent source reduction must not strand the live list on an empty,
   // out-of-range page or change any previously frozen source.
-  await checked(f.admin.from('hub_expenses').delete().eq('workspace_id',f.workspace).in('id',expenses.slice(1,151).map(e=>e.id)));await region.getByRole('button',{name:'Atualizar posição financeira',exact:true}).click();await expect(region.getByText(/1–60 de 60 origens/)).toBeVisible();expect(JSON.stringify([await snapshot(1),await snapshot(1,100),await snapshot(1,200)])).toBe(frozen)
+  const beforeRemoval=(await report(f)).count
+  await checked(f.admin.from('hub_expenses').delete().eq('workspace_id',f.workspace).in('id',expenses.slice(1,151).map(e=>e.id)))
+  // The fixture includes recurring dates: its authorized window varies at month boundaries.
+  // Assert the exact reduction and UI recut, rather than a calendar-dependent constant.
+  const remaining=(await report(f)).count;expect(remaining).toBe(beforeRemoval-150)
+  await region.getByRole('button',{name:'Atualizar posição financeira',exact:true}).click();await expect(region.getByText(`1–${remaining} de ${remaining} origens · totais do recorte completo`,{exact:true})).toBeVisible();expect(JSON.stringify([await snapshot(1),await snapshot(1,100),await snapshot(1,200)])).toBe(frozen)
  }finally{await f.cleanup()}
 })
 

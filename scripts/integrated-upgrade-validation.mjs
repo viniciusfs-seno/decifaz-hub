@@ -1,3 +1,4 @@
+import {copySupabaseConfig,upgradeCommandError} from './upgrade-config.mjs'
 import {spawnSync} from 'node:child_process'
 import {mkdirSync,readFileSync,writeFileSync,readdirSync,copyFileSync} from 'node:fs'
 import {resolve,join} from 'node:path'
@@ -8,7 +9,7 @@ import {operationalFixture,checked} from '../e2e/helpers/operational-fixture.mjs
 import {sql} from '../e2e/helpers/local-db.mjs'
 if(!process.argv.includes('--reset-local-fixtures'))throw Error('Use --reset-local-fixtures somente na pilha descartável.')
 const shell=process.platform==='win32',candidate=spawnSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).stdout.trim()
-const run=(bin,args,extra={})=>{const r=spawnSync(bin,args,{encoding:'utf8',shell:bin==='npx'&&shell,...extra});if(r.status!==0)throw Error('Falha em '+bin+' '+args.filter(a=>!a.includes('token')).join(' ')+': '+r.stderr.slice(-1200));return r.stdout}
+const run=(bin,args,extra={})=>{const r=spawnSync(bin,args,{encoding:'utf8',shell:bin==='npx'&&shell,...extra});if(r.status!==0)throw upgradeCommandError(bin,args,r);return r.stdout}
 const cli=args=>run('npx',['--yes','supabase@3.0.0',...args])
 const values=Object.fromEntries(cli(['status','-o','env']).split(/\r?\n/).flatMap(l=>{const m=l.match(/^([A-Z_]+)="(.*)"$/);return m?[[m[1],m[2]]]:[]}))
 if(values.API_URL!=='http://127.0.0.1:54321')throw Error('Somente pilha local')
@@ -49,7 +50,7 @@ try{
  )::text);`)
  const before=digest();await verify(evidence.baseline,'base-producao-ficticia')
  for(const [i,version] of versions.entries()){
-  const phase=join(root,'phase-'+version),dir=join(phase,'supabase');mkdirSync(join(dir,'migrations'),{recursive:true});copyFileSync('supabase/config.toml',join(dir,'config.toml'))
+  const phase=join(root,'phase-'+version),dir=join(phase,'supabase');mkdirSync(join(dir,'migrations'),{recursive:true});copySupabaseConfig(dir)
   for(const file of files.filter(file=>file.slice(0,14)<=version))copyFileSync(join('supabase/migrations',file),join(dir,'migrations',file))
   const dry=cli(['db','push','--local','--skip-vault','--dry-run','--yes','--workdir',phase,'--output-format','stream-json'])
   const report=dry.split(/\r?\n/).flatMap(l=>{try{const o=JSON.parse(l);return[o.type==='result'?o.data:o]}catch{return[]}}).find(o=>o.migrations)

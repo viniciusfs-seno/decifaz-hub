@@ -21,6 +21,114 @@
         ],
         "createdAt": "2026-11-22T19:40:30.369Z",
         "reason": "Agent: DESIGN.md line 128 specifies Inter for controls, reading, tables and numbers and forbids adding a family only to change hierarchy; src/style.css uses the documented local font assets."
+      },
+      {
+        "rule": "overused-font",
+        "value": "*",
+        "files": [
+          "supabase/functions/_shared/brand-email.mjs"
+        ],
+        "createdAt": "2026-12-05T00:28:09.100Z",
+        "reason": "Agent decision: email-safe Arial for clients without web fonts; portal keeps approved Poppins/Inter."
+      },
+      {
+        "rule": "design-system-font",
+        "value": "arial",
+        "files": [
+          "supabase/functions/_shared/brand-email.mjs"
+        ],
+        "createdAt": "2026-12-05T00:28:09.228Z",
+        "reason": "Agent decision: email-safe Arial for clients without web fonts; portal keeps approved Poppins/Inter."
+      },
+      {
+        "rule": "overused-font",
+        "value": "*",
+        "files": [
+          "supabase/templates/invite.html"
+        ],
+        "createdAt": "2026-12-05T00:28:09.356Z",
+        "reason": "Agent decision: email-safe Arial for clients without web fonts; portal keeps approved Poppins/Inter."
+      },
+      {
+        "rule": "design-system-font",
+        "value": "arial",
+        "files": [
+          "supabase/templates/invite.html"
+        ],
+        "createdAt": "2026-12-05T00:28:09.548Z",
+        "reason": "Agent decision: email-safe Arial for clients without web fonts; portal keeps approved Poppins/Inter."
+      },
+      {
+        "rule": "overused-font",
+        "value": "*",
+        "files": [
+          "supabase/templates/recovery.html"
+        ],
+        "createdAt": "2026-12-05T00:28:09.687Z",
+        "reason": "Agent decision: email-safe Arial for clients without web fonts; portal keeps approved Poppins/Inter."
+      },
+      {
+        "rule": "design-system-font",
+        "value": "arial",
+        "files": [
+          "supabase/templates/recovery.html"
+        ],
+        "createdAt": "2026-12-05T00:28:09.829Z",
+        "reason": "Agent decision: email-safe Arial for clients without web fonts; portal keeps approved Poppins/Inter."
+      },
+      {
+        "rule": "overused-font",
+        "value": "*",
+        "files": [
+          "supabase/templates/email_change.html"
+        ],
+        "createdAt": "2026-12-05T00:28:09.963Z",
+        "reason": "Agent decision: email-safe Arial for clients without web fonts; portal keeps approved Poppins/Inter."
+      },
+      {
+        "rule": "design-system-font",
+        "value": "arial",
+        "files": [
+          "supabase/templates/email_change.html"
+        ],
+        "createdAt": "2026-12-05T00:28:10.157Z",
+        "reason": "Agent decision: email-safe Arial for clients without web fonts; portal keeps approved Poppins/Inter."
+      },
+      {
+        "rule": "overused-font",
+        "value": "*",
+        "files": [
+          "supabase/templates/password_changed.html"
+        ],
+        "createdAt": "2026-12-05T00:28:10.327Z",
+        "reason": "Agent decision: email-safe Arial for clients without web fonts; portal keeps approved Poppins/Inter."
+      },
+      {
+        "rule": "design-system-font",
+        "value": "arial",
+        "files": [
+          "supabase/templates/password_changed.html"
+        ],
+        "createdAt": "2026-12-05T00:28:10.482Z",
+        "reason": "Agent decision: email-safe Arial for clients without web fonts; portal keeps approved Poppins/Inter."
+      },
+      {
+        "rule": "overused-font",
+        "value": "*",
+        "files": [
+          "supabase/templates/magic_link.html"
+        ],
+        "createdAt": "2026-12-05T00:28:10.658Z",
+        "reason": "Agent decision: email-safe Arial for clients without web fonts; portal keeps approved Poppins/Inter."
+      },
+      {
+        "rule": "design-system-font",
+        "value": "arial",
+        "files": [
+          "supabase/templates/magic_link.html"
+        ],
+        "createdAt": "2026-12-05T00:28:10.801Z",
+        "reason": "Agent decision: email-safe Arial for clients without web fonts; portal keeps approved Poppins/Inter."
       }
     ]
   },

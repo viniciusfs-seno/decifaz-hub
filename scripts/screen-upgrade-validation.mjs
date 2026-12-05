@@ -1,3 +1,4 @@
+import {copySupabaseConfig,upgradeCommandError} from './upgrade-config.mjs'
 import {spawnSync} from 'node:child_process'
 import {mkdirSync,readFileSync,readdirSync,copyFileSync,writeFileSync} from 'node:fs'
 import {resolve,join} from 'node:path'
@@ -8,7 +9,7 @@ import {operationalFixture,checked} from '../e2e/helpers/operational-fixture.mjs
 import {registryFixture} from './registry-preview-fixture.mjs'
 import {sql} from '../e2e/helpers/local-db.mjs'
 if(!process.argv.includes('--reset-local-fixtures'))throw Error('Exige ambiente local descartável e --reset-local-fixtures; pare a prévia antes.')
-const run=(bin,args,extra={})=>{const r=spawnSync(bin,args,{encoding:'utf8',shell:bin==='npx'&&process.platform==='win32',...extra});if(r.status!==0)throw Error('Ensaio local recusado: '+bin);return r.stdout}
+const run=(bin,args,extra={})=>{const r=spawnSync(bin,args,{encoding:'utf8',shell:bin==='npx'&&process.platform==='win32',...extra});if(r.status!==0)throw upgradeCommandError(bin,args,r);return r.stdout}
 const cli=args=>run('npx',['--yes','supabase@3.0.0',...args])
 const values=Object.fromEntries(cli(['status','-o','env']).split(/\r?\n/).flatMap(l=>{const m=l.match(/^([A-Z_]+)="(.*)"$/);return m?[[m[1],m[2]]]:[]}))
 if(values.API_URL!=='http://127.0.0.1:54321')throw Error('Somente ambiente local')
@@ -43,7 +44,7 @@ try{
  await checked(f.admin.auth.admin.updateUserById(f.owner.id,{user_metadata:{name:'Marina Fictícia'}}))
  const digest=()=>sql(`select md5(jsonb_build_object('members',(select jsonb_agg(to_jsonb(x) order by user_id) from public.hub_members x where workspace_id='${f.workspace}'),'contracts',(select jsonb_agg(to_jsonb(x) order by id) from public.hub_contracts x where workspace_id='${f.workspace}'),'documents',(select jsonb_agg(to_jsonb(x) order by id) from public.hub_private_documents x where workspace_id='${f.workspace}'),'activities',(select jsonb_agg(to_jsonb(x) order by id) from public.hub_activities x where workspace_id='${f.workspace}'),'events',(select jsonb_agg(to_jsonb(x) order by id) from public.hub_registry_events x where workspace_id='${f.workspace}'),'bills',(select jsonb_agg(to_jsonb(x) order by id) from public.hub_internal_bills x where workspace_id='${f.workspace}'))::text);`)
  const before=digest();await frontend(baseline,'anterior')
- const phase=join(root,'phase'),dir=join(phase,'supabase'),published=join(basePhase,'supabase','migrations');mkdirSync(join(dir,'migrations'),{recursive:true});copyFileSync('supabase/config.toml',join(dir,'config.toml'));for(const p of readdirSync(published))copyFileSync(join(published,p),join(dir,'migrations',p));copyFileSync(file,join(dir,'migrations',version+'_tela_por_link.sql'))
+ const phase=join(root,'phase'),dir=join(phase,'supabase'),published=join(basePhase,'supabase','migrations');mkdirSync(join(dir,'migrations'),{recursive:true});copySupabaseConfig(dir);for(const p of readdirSync(published))copyFileSync(join(published,p),join(dir,'migrations',p));copyFileSync(file,join(dir,'migrations',version+'_tela_por_link.sql'))
  const output=cli(['db','push','--local','--skip-vault','--include-all','--dry-run','--yes','--workdir',phase,'--output-format','stream-json'])
  const report=output.split(/\r?\n/).flatMap(l=>{try{const o=JSON.parse(l);return[o.type==='result'?o.data:o]}catch{return[]}}).find(o=>o.migrations)
  if(report?.migrations?.length!==1||!report.migrations[0].startsWith(version))throw Error('Dry-run não exclusivo')

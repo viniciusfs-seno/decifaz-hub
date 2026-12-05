@@ -75,22 +75,24 @@ test('Convites: destinatário verificado, dois aceites sobrepostos, revogação 
  }
 })
 
-test('Convites: gestão, Mailpit, primeiro acesso verificado, aceite explícito e falha de envio',async({browser})=>{
+test('Convites: gestão, Mailpit, senha existente, aceite explícito e falha de envio',async({browser})=>{
  test.skip(process.env.HUB_REAL_E2E!=='1','Somente Supabase e Mailpit locais.')
  test.setTimeout(90000)
  const endpoint='http://127.0.0.1:54321',origin='http://127.0.0.1:4181',mailbox='http://127.0.0.1:54324'
  if(process.env.VITE_SUPABASE_URL!==endpoint)throw Error('Local only')
  const settings={auth:{persistSession:false}},service=createClient(endpoint,process.env.HUB_TEST_ADMIN_KEY,settings)
  const checked=async op=>{const {data,error}=await op;if(error)throw error;return data}
- const ownerEmail=uuid()+'@example.invalid',recipient=uuid()+'@example.com',password=uuid(),w=uuid(),contexts=[],ids=[]
+ const ownerEmail=uuid()+'@example.invalid',recipient=uuid()+'@example.invalid',password=uuid(),w=uuid(),contexts=[],ids=[]
  try{
   const {user}=await checked(service.auth.admin.createUser({email:ownerEmail,password,email_confirm:true}));ids.push(user.id)
+  const recipientUser=await checked(service.auth.admin.createUser({email:recipient,password,email_confirm:true}));ids.push(recipientUser.user.id)
   const owner=createClient(endpoint,process.env.VITE_SUPABASE_PUBLISHABLE_KEY,settings)
   const {session}=await checked(owner.auth.signInWithPassword({email:ownerEmail,password}))
   await checked(service.from('hub_workspaces').insert({id:w,name:'Espaço do convite fictício'}))
   await checked(service.from('hub_members').insert({workspace_id:w,user_id:user.id,role:'admin'}))
   const adminContext=await browser.newContext();contexts.push(adminContext)
   const page=await adminContext.newPage();page.setDefaultTimeout(15000)
+  await page.route('**/functions/v1/hub-auth-invite',async route=>{const {deliverInvite,inviteMailConfig}=await import('../supabase/functions/_shared/auth-invite.mjs');const result=await deliverInvite({caller:owner,admin:service,inviteId:route.request().postDataJSON().invite_id,config:inviteMailConfig({HUB_AUTH_MAIL_MODE:'mailpit',SUPABASE_URL:endpoint,HUB_AUTH_PORTAL_URL:origin+'/'})});await route.fulfill({status:result.state==='accepted'?200:503,json:result})})
   await page.addInitScript(session=>localStorage.setItem('sb-127-auth-token',JSON.stringify(session)),session)
   await page.goto(origin);await page.getByRole('button',{name:'Equipe',exact:true}).click();await openDisclosure(page,'Convites de integrantes')
   const form=page.getByRole('form',{name:'Novo convite'})
@@ -100,7 +102,7 @@ test('Convites: gestão, Mailpit, primeiro acesso verificado, aceite explícito 
   await form.getByRole('button',{name:'Criar convite',exact:true}).click()
   const card=page.getByRole('article',{name:'Convite para '+recipient})
   await expect(card).toContainText('Pendente')
-  await expect(page.getByRole('status').filter({hasText:'Link de acesso solicitado'})).toBeVisible()
+  await expect(page.getByRole('status').filter({hasText:'Envio do convite solicitado'})).toBeVisible()
   await expect(page.getByRole('button',{name:'Equipe',exact:true})).toBeVisible()
   await page.setViewportSize({width:390,height:844})
   await expect.poll(()=>page.locator('.sidebar').evaluate(node=>node.getBoundingClientRect().right)).toBeLessThan(1)
@@ -114,17 +116,17 @@ test('Convites: gestão, Mailpit, primeiro acesso verificado, aceite explícito 
    return Boolean(messageId)
   },{timeout:15000}).toBe(true)
   const {HTML}=await (await fetch(mailbox+'/api/v1/message/'+encodeURIComponent(messageId))).json()
-  const href=await page.evaluate(html=>{const doc=new DOMParser().parseFromString(html,'text/html');return [...doc.querySelectorAll('a[href]')].find(a=>a.href.includes('/auth/v1/verify?'))?.href},HTML)
+  const href=await page.evaluate(html=>{const doc=new DOMParser().parseFromString(html,'text/html');return [...doc.querySelectorAll('a[href]')].find(a=>a.href.includes('/?convite='))?.href},HTML)
   if(!href)throw Error('Local verification link missing')
   const verification=new URL(href)
-  expect(verification.origin).toBe(endpoint)
-  expect(new URL(verification.searchParams.get('redirect_to')).origin).toBe(origin)
-  const recipientId=sql(`select id from auth.users where email=${literal(recipient)};`);ids.push(recipientId)
+  expect(verification.origin).toBe(origin)
+  const recipientId=recipientUser.user.id
   const invitation=(await checked(owner.rpc('hub_list_invites',{w}))).find(i=>i.recipient_email===recipient)
   expect(await checked(service.from('hub_members').select('user_id').eq('workspace_id',w).eq('user_id',recipientId))).toHaveLength(0)
   const recipientContext=await browser.newContext();contexts.push(recipientContext)
   const receiver=await recipientContext.newPage();receiver.setDefaultTimeout(15000)
   await receiver.goto(verification.href)
+  await receiver.getByLabel('E-mail',{exact:true}).fill(recipient);await receiver.getByLabel('Senha',{exact:true}).fill(password);await receiver.getByRole('button',{name:'Entrar',exact:true}).click()
   await expect(receiver.getByRole('heading',{name:'Meus convites',exact:true})).toBeVisible()
   await expect(receiver.getByRole('button',{name:'Captação e CRM',exact:true})).toHaveCount(0)
   await receiver.screenshot({path:test.info().outputPath('convite-destinatario.png'),fullPage:true})
@@ -142,20 +144,20 @@ test('Convites: gestão, Mailpit, primeiro acesso verificado, aceite explícito 
   const pending=uuid()+'@example.invalid'
   await form.getByLabel('E-mail do convite',{exact:true}).fill(pending)
   await form.getByRole('checkbox',{name:'Comercial',exact:true}).check()
-  await form.getByRole('checkbox',{name:'Enviar link de acesso por e-mail',exact:true}).uncheck()
+  await form.getByRole('checkbox',{name:'Enviar convite e instruções de acesso por e-mail',exact:true}).uncheck()
   await form.getByRole('button',{name:'Criar convite',exact:true}).click()
   const pendingCard=page.getByRole('article',{name:'Convite para '+pending})
   await pendingCard.getByRole('button',{name:'Revogar convite',exact:true}).click()
   await expect(page.getByRole('dialog',{name:'Revogar convite pendente?'})).toBeVisible()
   await page.getByRole('button',{name:'Confirmar revogação',exact:true}).click()
   await expect(pendingCard).toContainText('Revogado')
-  await page.route('**/auth/v1/otp**',route=>route.fulfill({status:503,contentType:'application/json',body:'{"msg":"Fictitious mail outage"}'}))
+  await page.route('**/functions/v1/hub-auth-invite',route=>route.fulfill({status:503,json:{error:'Fictitious mail outage'}}))
   const failed=uuid()+'@example.invalid'
   await form.getByLabel('E-mail do convite',{exact:true}).fill(failed)
   await form.getByRole('checkbox',{name:'Operação',exact:true}).check()
-  await form.getByRole('checkbox',{name:'Enviar link de acesso por e-mail',exact:true}).check()
+  await form.getByRole('checkbox',{name:'Enviar convite e instruções de acesso por e-mail',exact:true}).check()
   await form.getByRole('button',{name:'Criar convite',exact:true}).click()
-  await expect(page.getByRole('alert').filter({hasText:'envio do link está indisponível'})).toBeVisible()
+  await expect(page.getByRole('alert').filter({hasText:'Não foi possível confirmar o envio'})).toBeVisible()
   await expect(page.getByRole('article',{name:'Convite para '+failed})).toContainText('Pendente')
  }finally{
   for(const context of contexts)await context.close().catch(()=>{})

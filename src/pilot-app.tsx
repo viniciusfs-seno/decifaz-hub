@@ -1,4 +1,5 @@
 import {OpportunityDashboard} from './opportunity-dashboard'
+import {AccountAccess} from './account-access'
 import {OpportunityIndicators} from './opportunity-indicators'
 import {OpportunityFormalization} from './opportunity-formalization'
 import {OpportunityDesk} from './opportunity-desk'
@@ -43,7 +44,7 @@ import {OperationalAgenda} from './operational-agenda'
 import {OperationalReview} from './operational-review'
 import {businessDay,workEntries,type SharedActivity,type WorkEntry,type WorkFilter} from './shared-operational'
 import {useEffect,useRef,useState,type FormEvent} from 'react'
-import {createClient,type Session} from '@supabase/supabase-js'
+import {createClient} from '@supabase/supabase-js'
 import {BookOpen, CalendarDays, ChevronDown, ClipboardList, FileCheck2, FolderKanban, LayoutDashboard, ListTodo, Menu, Moon, Sun, Users, Wallet} from 'lucide-react'
 import {dateLabel,day,money,norm,stages,type Data,type Meeting,type Proposal} from './domain'
 import {MeetingEditor,TriageEditor} from './commercial'
@@ -55,11 +56,10 @@ import {fullLead,fullTriage,leadColumns,loadMeetings,loadProposals,saveProposal,
 
 const url=import.meta.env.VITE_SUPABASE_URL
 const key=import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
-const client=url&&key?.startsWith('sb_publishable_')?createClient(url,key):null
-const inviteMailClient=url&&key?.startsWith('sb_publishable_')?createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:'decifaz-invite-mail'}}):null
-async function sendInviteLink(email:string,id:string){
- const {error}=await inviteMailClient!.auth.signInWithOtp({email,options:{shouldCreateUser:true,emailRedirectTo:new URL('/?convite='+id,location.origin).href}})
- if(error)throw Error('Envio indisponível')
+const client=url&&key?.startsWith('sb_publishable_')?createClient(url,key,{auth:{detectSessionInUrl:false}}):null
+async function sendInviteLink(_email:string,id:string){
+ const {data,error}=await client!.functions.invoke('hub-auth-invite',{body:{invite_id:id}})
+ if(error||data?.state!=='accepted')throw Error('Envio indisponível')
 }
 
 type Workspace={id:string;name:string;role:Role;roles?:Role[]}
@@ -69,35 +69,7 @@ type Task={id:string;title:string;status:string;due_on:string|null;owner:string}
 const empty={name:'',segment:'',city:'',notes:''}
 
 export default function PilotApp(){
- const [session,setSession]=useState<Session|null>()
- const [error,setError]=useState('')
- const [email,setEmail]=useState('')
- const [sent,setSent]=useState(false)
- const [busy,setBusy]=useState(false)
- const [invited,setInvited]=useState(()=>new URLSearchParams(location.search).has('convite'))
- useEffect(()=>{
-  if(!client)return
-  const {data}=client.auth.onAuthStateChange((_event,next)=>setSession(next))
-  return ()=>data.subscription.unsubscribe()
- },[])
- async function signIn(event:FormEvent<HTMLFormElement>){
-  event.preventDefault()
-  setBusy(true)
-  setError('')
-  const destination=new URL('/',location.origin)
-  if(invited&&new URLSearchParams(location.search).has('convite'))destination.search=location.search
-  const {error}=await client!.auth.signInWithOtp({email:email.trim(),options:{shouldCreateUser:invited,emailRedirectTo:destination.href}})
-  setSent(!error)
-  if(error)setError('Não foi possível solicitar o link. Confira o endereço e tente novamente.')
-  setBusy(false)
- }
- if(!client)return <main className="pilot-login"><h1>Decifaz Hub</h1><p role="alert">O acesso compartilhado está indisponível. Configure VITE_SUPABASE_URL e VITE_SUPABASE_PUBLISHABLE_KEY no ambiente deste deploy e gere um novo build.</p></main>
- if(session===undefined)return <main><p role="status">Carregando sessão…</p></main>
- if(session)return <SharedCrm key={session.user.id}/>
- return <main className="pilot-login"><img className="brand-logo" src={import.meta.env.BASE_URL+'identidade/assinatura-horizontal-escuro-selo.svg'} alt="Decifaz"/><h1>Decifaz Hub</h1><p>Entre com o e-mail autorizado para acessar o CRM compartilhado.</p>
-  <WorkflowForm className="card panel pilot-fields" onSubmit={signIn}><label>E-mail<input required type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)}/></label><label className="invite-mail"><input type="checkbox" checked={invited} onChange={e=>setInvited(e.target.checked)}/>Recebi um convite</label><button className="button primary" disabled={busy}>Enviar link de acesso</button></WorkflowForm>
-  {sent&&<p role="status">Confira seu e-mail para entrar.</p>}{error&&<p role="alert">{error}</p>}
- </main>
+ return <AccountAccess client={client}>{(session,openProfile)=><SharedCrm key={session.user.id} openProfile={openProfile}/>}</AccountAccess>
 }
 
 const navigation=[
@@ -111,7 +83,7 @@ const navigation=[
 const sections=navigation.flatMap(([,items])=>[...items])
 type Section=typeof sections[number][0]|'equipe'|'convites'|'ficha'
 
-function SharedCrm(){
+function SharedCrm({openProfile}:{openProfile?:()=>void}){
  const [searchOpen,setSearchOpen]=useState(false),recordRequest=useRef(0)
  const [contractId,setContractId]=useState('')
  const [obligationId,setObligationId]=useState(''),[dueReturn,setDueReturn]=useState(false)
@@ -411,7 +383,7 @@ function SharedCrm(){
   </aside>
   <div className="workspace" inert={menu}><header className="topbar">
    <div className="crumb"><button className="icon mobile-menu" aria-label="Abrir navegação" aria-controls="navegacao-portal" aria-expanded={menu} onClick={()=>setMenu(!menu)}><Menu size={21}/></button><button className="text-button home-link" onClick={()=>go(workspace?'dashboard':'convites')}>Decifaz Hub</button><span className="slash">/</span><b>{pageLabel}</b></div>
-   <div className="header-actions"><button className="button compact global-search-trigger" disabled={!workspace||!ready} onClick={()=>setSearchOpen(true)} aria-label="Buscar registros" title="Buscar registros · Ctrl+K">Buscar <kbd>Ctrl K</kbd></button>{spaces.length>1&&<label className="space-switcher"><span>Espaço de trabalho</span><select disabled={busy} value={workspace} onChange={e=>{setReady(false);setError('');clearWorkspaceData();setWorkspace(e.target.value);setPage('dashboard')}}>{spaces.map(space=><option key={space.id} value={space.id}>{space.name}</option>)}</select></label>}<button className="icon theme" onClick={()=>setDark(!dark)} aria-label={dark?'Ativar tema claro':'Ativar tema escuro'}>{dark?<Sun size={19}/>:<Moon size={18}/>}</button><button className="button compact" disabled={busy} onClick={signOut}>Sair</button></div>
+   <div className="header-actions"><button className="button compact global-search-trigger" disabled={!workspace||!ready} onClick={()=>setSearchOpen(true)} aria-label="Buscar registros" title="Buscar registros · Ctrl+K">Buscar <kbd>Ctrl K</kbd></button>{spaces.length>1&&<label className="space-switcher"><span>Espaço de trabalho</span><select disabled={busy} value={workspace} onChange={e=>{setReady(false);setError('');clearWorkspaceData();setWorkspace(e.target.value);setPage('dashboard')}}>{spaces.map(space=><option key={space.id} value={space.id}>{space.name}</option>)}</select></label>}<button className="icon theme" onClick={()=>setDark(!dark)} aria-label={dark?'Ativar tema claro':'Ativar tema escuro'}>{dark?<Sun size={19}/>:<Moon size={18}/>}</button>{openProfile&&<button className="button compact" onClick={openProfile}>Meu cadastro</button>}<button className="button compact" disabled={busy} onClick={signOut}>Sair</button></div>
   </header>
   <ViewStateProvider key={workspace}><SessionDrafts key={workspace+JSON.stringify(role)}><main className="pilot" id="conteudo" tabIndex={-1}>
    <div className="workspace-strip row-between"><p><span className="live-dot" aria-hidden="true"/> {spaces.find(space=>space.id===workspace)?.name??'Decifaz Hub'}</p><div className="actions">{loadingData&&ready&&<small role="status">Atualizando dados…</small>}<button className="button compact" disabled={busy||!workspace} onClick={()=>{setError('');void refreshMemberships().then(()=>reload(v=>v+1)).catch(()=>{})}}>Atualizar</button></div></div>

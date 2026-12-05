@@ -1,3 +1,4 @@
+import {copySupabaseConfig,upgradeCommandError} from './upgrade-config.mjs'
 import {spawnSync} from 'node:child_process'
 import {mkdirSync,readFileSync,writeFileSync,readdirSync,copyFileSync} from 'node:fs'
 import {resolve,join} from 'node:path'
@@ -7,7 +8,7 @@ import {chromium,expect} from '@playwright/test'
 import {operationalFixture} from '../e2e/helpers/operational-fixture.mjs'
 import {sql} from '../e2e/helpers/local-db.mjs'
 if(!process.argv.includes('--reset-local-fixtures'))throw Error('Exige --reset-local-fixtures; não executar com prévia em revisão.')
-const run=(bin,args,extra={})=>{const r=spawnSync(bin,args,{encoding:'utf8',shell:bin==='npx'&&process.platform==='win32',...extra});if(r.status!==0)throw Error('Ensaio local falhou: '+bin+' '+r.stderr.slice(-900));return r.stdout}
+const run=(bin,args,extra={})=>{const r=spawnSync(bin,args,{encoding:'utf8',shell:bin==='npx'&&process.platform==='win32',...extra});if(r.status!==0)throw upgradeCommandError(bin,args,r);return r.stdout}
 const cli=args=>run('npx',['--yes','supabase@3.0.0',...args])
 const values=Object.fromEntries(cli(['status','-o','env']).split(/\r?\n/).flatMap(l=>{const m=l.match(/^([A-Z_]+)="(.*)"$/);return m?[[m[1],m[2]]]:[]}))
 if(values.API_URL!=='http://127.0.0.1:54321')throw Error('Recusa ambiente remoto')
@@ -27,7 +28,7 @@ try{
  const digest=()=>sql(`select md5(jsonb_build_object('members',(select jsonb_agg(to_jsonb(x) order by user_id) from public.hub_members x where workspace_id='${f.workspace}'),'leads',(select jsonb_agg(to_jsonb(x) order by id) from public.hub_leads x where workspace_id='${f.workspace}'),'projects',(select jsonb_agg(to_jsonb(x)-'opportunity_id' order by proposal_id) from public.hub_projects x where workspace_id='${f.workspace}'),'proposals',(select jsonb_agg(to_jsonb(x)-'opportunity_id' order by id) from public.hub_proposals x where workspace_id='${f.workspace}'),'meetings',(select jsonb_agg(to_jsonb(x)-'revision'-'project_id'-'contract_id'-'opportunity_id'-'starts_at' order by id) from public.hub_meetings x where workspace_id='${f.workspace}'),'activities',(select jsonb_agg(to_jsonb(x)-'opportunity_id' order by id) from public.hub_activities x where workspace_id='${f.workspace}'))::text);`)
  const before=digest();await frontend(baseline,'base-26')
  for(const version of versions){
-  const phase=join(root,version),dir=join(phase,'supabase');mkdirSync(join(dir,'migrations'),{recursive:true});copyFileSync('supabase/config.toml',join(dir,'config.toml'));for(const file of files.filter(f=>f.slice(0,14)<=version))copyFileSync(join('supabase/migrations',file),join(dir,'migrations',file))
+  const phase=join(root,version),dir=join(phase,'supabase');mkdirSync(join(dir,'migrations'),{recursive:true});copySupabaseConfig(dir);for(const file of files.filter(f=>f.slice(0,14)<=version))copyFileSync(join('supabase/migrations',file),join(dir,'migrations',file))
   const output=cli(['db','push','--local','--skip-vault','--dry-run','--yes','--workdir',phase,'--output-format','stream-json'])
   const report=output.split(/\r?\n/).flatMap(l=>{try{const o=JSON.parse(l);return[o.type==='result'?o.data:o]}catch{return[]}}).find(o=>o.migrations)
   if(report?.migrations?.length!==1||!report.migrations[0].startsWith(version))throw Error('Dry-run não exclusivo '+version)
