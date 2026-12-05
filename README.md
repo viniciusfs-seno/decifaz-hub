@@ -4,6 +4,8 @@ Publicado: [acesso por senha, convites, cadastro guiado e e-mails Decifaz](docs/
 
 [Conhecer o portal](docs/tour-portal.md): orientação curta no primeiro acesso preparado desta versão, com Pular e acesso permanente em **Ajuda → Conhecer o portal**. Estado por pessoa no servidor, inclusive entre dispositivos; passos conforme as permissões.
 
+[Endereços internacionais](docs/enderecos-internacionais.md): país no perfil de trabalho e nas sedes cadastradas no CRM, com busca assistida no Brasil e na Argentina e opção de preenchimento manual.
+
 Ferramentas de design: [configuração reproduzível do Impeccable](docs/impeccable-configuracao.md), incluindo hooks em worktrees Windows e conferência do índice sem alterar a identidade visual.
 
 Publicada e ativada em 29/11/2026: [jornada comercial por oportunidade](docs/jornada-comercial.md).
