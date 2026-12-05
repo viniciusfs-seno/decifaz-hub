@@ -37,7 +37,7 @@ test('Rotina diária: identificação autorizada em atividade, reunião e histó
     await page.getByRole('dialog').getByRole('button',{name:'Fechar',exact:true}).click()
     await go('Rastreabilidade');await expect(page.locator('.timeline').first()).toContainText('Marina Fictícia')
     await go('Base de conhecimento');await page.getByLabel('Buscar na base').fill('Início diário');await page.getByRole('button',{name:'Início diário dos sócios',exact:true}).click()
-    await expect(page.getByRole('heading',{name:'Início diário dos sócios',exact:true})).toBeVisible();await expect(page.locator('.article')).toContainText('Com o portal fechado');await expect(page.locator('.article')).toContainText('366 dias');await expect(page.locator('.article')).toContainText('Clientes não usam o portal')
+    await expect(page.getByRole('heading',{name:'Início diário dos sócios',exact:true})).toBeVisible();await expect(page.locator('.article')).toContainText('Com o portal fechado');await expect(page.locator('.article')).toContainText('o servidor também gera os avisos internos');await expect(page.locator('.article')).toContainText('E-mail de avisos permanece desligado');await expect(page.locator('.article')).toContainText('366 dias');await expect(page.locator('.article')).toContainText('Clientes não usam o portal')
     await page.evaluate(()=>document.fonts.ready);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true)
     fs.mkdirSync('.validation/daily-captures',{recursive:true});await page.screenshot({path:'.validation/daily-captures/guia-'+width+'.png',fullPage:true})
    }finally{await context.close()}

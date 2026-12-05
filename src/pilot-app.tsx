@@ -1,5 +1,6 @@
 import {OpportunityDashboard} from './opportunity-dashboard'
 import {AccountAccess} from './account-access'
+import {ProductTour} from './product-tour'
 import {OpportunityIndicators} from './opportunity-indicators'
 import {OpportunityFormalization} from './opportunity-formalization'
 import {OpportunityDesk} from './opportunity-desk'
@@ -69,7 +70,7 @@ type Task={id:string;title:string;status:string;due_on:string|null;owner:string}
 const empty={name:'',segment:'',city:'',notes:''}
 
 export default function PilotApp(){
- return <AccountAccess client={client}>{(session,openProfile)=><SharedCrm key={session.user.id} openProfile={openProfile}/>}</AccountAccess>
+ return <AccountAccess client={client}>{(session,openProfile)=><SharedCrm key={session.user.id} userId={session.user.id} openProfile={openProfile}/>}</AccountAccess>
 }
 
 const navigation=[
@@ -83,13 +84,12 @@ const navigation=[
 const sections=navigation.flatMap(([,items])=>[...items])
 type Section=typeof sections[number][0]|'equipe'|'convites'|'ficha'
 
-function SharedCrm({openProfile}:{openProfile?:()=>void}){
+function SharedCrm({openProfile,userId:currentUser}:{openProfile?:()=>void;userId:string}){
  const [searchOpen,setSearchOpen]=useState(false),recordRequest=useRef(0)
+ const [guideRequest,setGuideRequest]=useState(0)
  const [contractId,setContractId]=useState('')
  const [obligationId,setObligationId]=useState(''),[dueReturn,setDueReturn]=useState(false)
  const [activityEditor,setActivityEditor]=useState<{item?:SharedActivity;leadId?:string;projectId?:string;initialStatus?:string}>()
- const [currentUser,setCurrentUser]=useState('')
- useEffect(()=>{void client!.auth.getUser().then(r=>setCurrentUser(r.data.user?.id??''))},[])
  const [reportMonth,setReportMonth]=useState(businessDay().slice(0,7))
  const [agendaFilter,setAgendaFilter]=useState<WorkFilter>({})
  const [allActivities,setAllActivities]=useState<SharedActivity[]>([])
@@ -105,7 +105,7 @@ function SharedCrm({openProfile}:{openProfile?:()=>void}){
   if(!menu)return
   const previous=document.activeElement as HTMLElement|null
   document.querySelector<HTMLElement>('#navegacao-portal nav button')?.focus()
-  const close=(event:KeyboardEvent)=>{if(event.key==='Escape')setMenu(false)}
+  const close=(event:KeyboardEvent)=>{if(event.key==='Escape'&&!(event.target instanceof Element&&event.target.closest('dialog'))&&!document.querySelector('dialog[open]'))setMenu(false)}
   document.addEventListener('keydown',close)
   return ()=>{document.removeEventListener('keydown',close);previous?.focus()}
  },[menu])
@@ -117,6 +117,7 @@ function SharedCrm({openProfile}:{openProfile?:()=>void}){
  },[dark])
  const proposalOpenRequest=useRef(0),proposalRead=useRef(0)
  function go(next:Section){
+  if(next!=='conhecimento')setGuideRequest(0)
   proposalOpenRequest.current++
   setNotice(message=>message==='Consultando a versão atual da proposta…'?'':message)
   recordRequest.current++
@@ -379,9 +380,9 @@ function SharedCrm({openProfile}:{openProfile?:()=>void}){
   <a className="skip-link" href="#conteudo">Ir para o conteúdo</a>
   <aside id="navegacao-portal" className={'sidebar '+(menu?'open':'')}>
    <button className="brand" onClick={()=>go(workspace?'dashboard':'convites')}><img className="brand-logo" src={import.meta.env.BASE_URL+'identidade/assinatura-horizontal-escuro-selo.svg'} alt="Decifaz"/><small>Portal de trabalho</small></button>
-   <label className="nav-search"><span>Ir para uma área</span><input type="search" aria-label="Buscar área do portal" placeholder="CRM, contratos, agenda…" value={navQuery} onChange={e=>setNavQuery(e.target.value)} onKeyDown={e=>{if(e.key==='Escape')setNavQuery('')}}/></label><nav aria-label="Navegação principal">{workspace&&navigation.map(([label,links])=>{const visible=links.filter(([id,title])=>(!navQuery||norm(label+' '+title).includes(norm(navQuery)))&&(!['financeiro','obrigacoes'].includes(id)||can(role,'finance'))&&(id!=='equipe'||administrator));return visible.length?<details className="nav-group" key={label+String(!!navQuery)} open><summary><h2>{label}</h2><ChevronDown size={15} aria-hidden="true"/></summary>{visible.map(([id,title,Icon])=><button key={id} aria-current={page===id||page==='ficha'&&id==='crm'?'page':undefined} onClick={()=>go(id)}><Icon size={17}/><span>{title}</span></button>)}</details>:null})}<div className="nav-group"><h2>Acesso</h2><button aria-current={page==='convites'?'page':undefined} onClick={()=>go('convites')}><Users size={17}/><span>Meus convites</span></button></div></nav>
+   <label className="nav-search"><span>Ir para uma área</span><input type="search" aria-label="Buscar área do portal" placeholder="CRM, contratos, agenda…" value={navQuery} onChange={e=>setNavQuery(e.target.value)} onKeyDown={e=>{if(e.key==='Escape')setNavQuery('')}}/></label><nav aria-label="Navegação principal">{workspace&&navigation.map(([label,links])=>{const visible=links.filter(([id,title])=>(!navQuery||norm(label+' '+title).includes(norm(navQuery)))&&(!['financeiro','obrigacoes'].includes(id)||can(role,'finance'))&&(id!=='equipe'||administrator));return visible.length?<details className="nav-group" key={label+String(!!navQuery)} open><summary><h2>{label}</h2><ChevronDown size={15} aria-hidden="true"/></summary>{visible.map(([id,title,Icon])=><button key={id} data-tour-anchor={id} aria-current={page===id||page==='ficha'&&id==='crm'?'page':undefined} onClick={()=>go(id)}><Icon size={17}/><span>{title}</span></button>)}</details>:null})}<div className="nav-group"><h2>Acesso</h2><button aria-current={page==='convites'?'page':undefined} onClick={()=>go('convites')}><Users size={17}/><span>Meus convites</span></button></div>{workspace&&ready&&currentUser&&<div className="nav-group"><h2>Ajuda</h2><ProductTour key={workspace+JSON.stringify(role)+currentUser} client={client!} userId={currentUser} workspace={workspace} capabilities={{commercialWrite:can(role,'commercial',true),projectsWrite:can(role,'projects',true),financial:can(role,'finance'),admin:administrator}} automaticAllowed={!busy&&!loadingData&&page!=='convites'&&page!=='ficha'} onGuide={()=>{go('conhecimento');setGuideRequest(v=>v+1)}}/></div>}</nav>
   </aside>
-  <div className="workspace" inert={menu}><header className="topbar">
+  <div className="workspace" inert={menu}><header className="topbar" data-tour-anchor="header">
    <div className="crumb"><button className="icon mobile-menu" aria-label="Abrir navegação" aria-controls="navegacao-portal" aria-expanded={menu} onClick={()=>setMenu(!menu)}><Menu size={21}/></button><button className="text-button home-link" onClick={()=>go(workspace?'dashboard':'convites')}>Decifaz Hub</button><span className="slash">/</span><b>{pageLabel}</b></div>
    <div className="header-actions"><button className="button compact global-search-trigger" disabled={!workspace||!ready} onClick={()=>setSearchOpen(true)} aria-label="Buscar registros" title="Buscar registros · Ctrl+K">Buscar <kbd>Ctrl K</kbd></button>{spaces.length>1&&<label className="space-switcher"><span>Espaço de trabalho</span><select disabled={busy} value={workspace} onChange={e=>{setReady(false);setError('');clearWorkspaceData();setWorkspace(e.target.value);setPage('dashboard')}}>{spaces.map(space=><option key={space.id} value={space.id}>{space.name}</option>)}</select></label>}<button className="icon theme" onClick={()=>setDark(!dark)} aria-label={dark?'Ativar tema claro':'Ativar tema escuro'}>{dark?<Sun size={19}/>:<Moon size={18}/>}</button>{openProfile&&<button className="button compact" onClick={openProfile}>Meu cadastro</button>}<button className="button compact" disabled={busy} onClick={signOut}>Sair</button></div>
   </header>
@@ -413,7 +414,7 @@ function SharedCrm({openProfile}:{openProfile?:()=>void}){
    {page==='prospeccao'&&!journeyEnabled&&<ProspectingQueue data={commercialData} tasks={allActivities} open={openLead}/>}
    {page==='importacao'&&<LeadImport key={workspace} client={client!} workspace={workspace} allowed={can(role,'commercial',true)} saved={changed}/>}
    {page==='catalogo'&&<><SharedCatalog items={catalog} admin={administrator} save={async draft=>{const r=await client!.rpc('hub_save_solution',{w:workspace,i:draft.id??null,n:draft.name,c:draft.category,d:draft.description,items:draft.scope_items?.filter(s=>s.trim()),enabled:draft.active,expected_revision:draft.revision??null});if(r.error)return;reload(v=>v+1);return r.data}}/>{administrator&&<ClassificationMaintenance client={client!} workspace={workspace} items={classifications.items} saved={()=>reload(v=>v+1)}/>}</>}
-   {page==='conhecimento'&&<Knowledge download={false} go={()=>go('reunioes')}/>}
+   {page==='conhecimento'&&<Knowledge guideRequest={guideRequest} download={false} go={()=>go('reunioes')}/>}
    {page==='financeiro'&&!can(role,'finance')&&<p role="status">Seu papel não permite acesso ao Financeiro.</p>}
    {page==='financeiro'&&can(role,'finance')&&finance&&<SharedFinance proposals={commercialData.proposals} key={workspace} client={client!} workspace={workspace} projects={projects} forecasts={finance[0].data??[]} receipts={finance[1].data??[]} expenses={finance[2].data??[]} month={reportMonth} setMonth={setReportMonth} audit={finance[3].data??[]} busy={busy} write={write}/>}
    {(page==='agenda'||page==='reunioes')&&<OperationalAgenda key={workspace+page} request={agendaRequest} entries={entries} leads={commercialData.leads} initial={page==='reunioes'?{kind:'meeting',state:'all'}:agendaFilter} title={page==='reunioes'?'Reuniões e diagnósticos':'Agenda operacional'} activities={page==='agenda'?{user:currentUser,edit:id=>setActivityEditor({item:allActivities.find(a=>a.id===id)}),add:can(role,'commercial',true)?()=>setActivityEditor({}):undefined}:undefined} open={openEntry} busy={busy} canChange={entry=>can(role,entry.projectId?'projects':'commercial',true)} change={changeActivity}/>}
