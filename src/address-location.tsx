@@ -24,7 +24,8 @@ export function AddressLocation({value,onChange,required,business,streetLookup,i
   for(const key of Object.keys(patch) as (keyof AddressFields)[])edits.current[key]=(edits.current[key]??0)+1
   latest.current.onChange(patch)
  }
- function schedule(kind:LookupKind){clearTimeout(timer.current);timer.current=setTimeout(()=>void lookup(kind,true),typingDelay)}
+ // Recording the kind at scheduling time keeps a pending CEP lookup alive while the street is edited.
+ function schedule(kind:LookupKind){clearTimeout(timer.current);requestedKind.current=kind;timer.current=setTimeout(()=>void lookup(kind,true),typingDelay)}
  function changeCountry(country:string){
   dormant.current[value.country]=value;setStreetQuery('')
   edit(dormant.current[country]??{country,city:'',uf:'',address_region:'',postal_code:'',street:'',number:'',district:'',municipality_id:'',complement:'',location_url:''})
