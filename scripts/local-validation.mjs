@@ -13,7 +13,7 @@ const env={...process.env,HUB_REAL_E2E:'1',VITE_HUB_MODE:'shared',VITE_SUPABASE_
  VITE_SUPABASE_PUBLISHABLE_KEY:values.PUBLISHABLE_KEY,HUB_TEST_ADMIN_KEY:values.SECRET_KEY||values.SERVICE_ROLE_KEY}
 if(!env.VITE_SUPABASE_PUBLISHABLE_KEY||!env.HUB_TEST_ADMIN_KEY)throw Error('Chaves locais indisponíveis.')
 const activation=spawnSync('node',['scripts/enable-commercial-notice-fixtures.mjs'],{env,stdio:'inherit',shell});if(activation.status)process.exit(activation.status??1)
-for(const name of ['financeiro_jornada.sql','papeis_associacoes.sql','equipe.sql','historico_papeis.sql','convites.sql','integrantes_ativos.sql','revisao_operacional.sql','fechamentos.sql','identificacao_integrantes.sql','nomes_no_espaco.sql']){
+for(const name of ['financeiro_jornada.sql','papeis_associacoes.sql','equipe.sql','historico_papeis.sql','convites.sql','integrantes_ativos.sql','revisao_operacional.sql','fechamentos.sql','identificacao_integrantes.sql','nomes_no_espaco.sql','moeda.sql']){
  const sql=spawnSync('docker',['exec','-i','supabase_db_decifaz-hub-e2e','psql','-U','postgres','-v','ON_ERROR_STOP=1'],{
   input:readFileSync(new URL('../supabase/tests/'+name,import.meta.url)),encoding:'utf8',shell,
  })
