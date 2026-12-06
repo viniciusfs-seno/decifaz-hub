@@ -37,7 +37,7 @@ export function Dashboard({data,open,go,add,reports=false}:{data:Data;open:(id:s
   [ListTodo,'Atividades pendentes',m.pending,m.overdue+' em atraso','atividades','rose','pending']
  ] as const
  const groups=[['Pesquisa',stages.slice(0,2)],['Qualificação',stages.slice(2,4)],['Contato',stages.slice(4,5)],['Reunião e diagnóstico',stages.slice(5,7)],['Proposta e negociação',stages.slice(7,9)],['Ganho',stages.slice(9,10)]] as const
- const counts=groups.map(([_,ss])=>leads.filter(l=>ss.includes(l.stage)).length)
+ const counts=groups.map(([,ss])=>leads.filter(l=>ss.includes(l.stage)).length)
  const priorities=['A','B','C','Sem classificação'].map((label,i)=>({label,count:leads.filter(l=>(grade(scope.triages.find(t=>t.leadId===l.id))?.label??'Sem classificação')===label).length,color:[colors[0],'#ff6a13','#8f9ab3','#e4e8f2'][i]}))
  let position=0
  const gradient=priorities.filter(p=>p.count).map(p=>{const start=position;position+=p.count/leads.length*100;return p.color+' '+start+'% '+position+'%'})

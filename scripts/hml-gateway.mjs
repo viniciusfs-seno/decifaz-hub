@@ -77,7 +77,7 @@ export function createGateway({origin,password,root,fixture,publicKey,sha='test'
     for(let n=0;n<30&&!link;n++){
      const mailbox=await (await fetch('http://127.0.0.1:54324/api/v1/messages')).json()
      const message=mailbox.messages?.find(m=>m.To?.some(t=>t.Address===person.email))
-     if(message){const mail=await(await fetch('http://127.0.0.1:54324/api/v1/message/'+message.ID)).json();link=mail.HTML?.match(/href="([^"]*\/auth\/v1\/verify[^\"]+)"/)?.[1]?.replaceAll('&amp;','&')}
+     if(message){const mail=await(await fetch('http://127.0.0.1:54324/api/v1/message/'+message.ID)).json();link=mail.HTML?.match(/href="([^"]*\/auth\/v1\/verify[^"]+)"/)?.[1]?.replaceAll('&amp;','&')}
      if(!link)await new Promise(r=>setTimeout(r,300))
     }
     if(!link)return send(503,'E-mail fictício não chegou ao Mailpit','text/plain')
