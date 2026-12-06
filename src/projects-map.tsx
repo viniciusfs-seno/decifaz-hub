@@ -47,6 +47,7 @@ const reducedMotion=()=>typeof matchMedia==='function'&&matchMedia('(prefers-red
 export function ProjectsMap({projects,leads,open}:{projects:SharedProject[];leads:Lead[];open:(id:string)=>void}){
  const id=useId()
  const [state,setState]=useState<{base:Base;places:MapPlace[];unplaced:Unplaced[]}|'loading'|'error'>('loading')
+ const [attempt,setAttempt]=useState(0)
  const [selected,setSelected]=useState<string[]>([])
  const [mode,setMode]=useState('all')
  const [aspect,setAspect]=useState(16/10)
@@ -62,7 +63,7 @@ export function ProjectsMap({projects,leads,open}:{projects:SharedProject[];lead
   const {projects,leads}=latest.current
   loadReferences().then(async({base,refs})=>{const located=await locateProjects(projects,leads,refs,geocode);if(live)setState({base,...located})}).catch(()=>{if(live)setState('error')})
   return()=>{live=false}
- },[signature])
+ },[signature,attempt])
 
  const ready=typeof state==='object'?state:undefined
  const outlines=useMemo(()=>ready?ready.base.countries.flatMap(country=>rings(country.d)):[],[ready])
@@ -139,7 +140,7 @@ export function ProjectsMap({projects,leads,open}:{projects:SharedProject[];lead
 
  const head=(summary?:string)=><div className="panel-head"><div><h2 id={id}>Onde a Decifaz está</h2><p>Cidades com projetos da Decifaz, pela localização do estabelecimento de cada projeto.</p></div>{summary&&<span className="muted">{summary}</span>}</div>
  if(state==='loading')return <section className="panel projects-map" aria-labelledby={id}>{head()}<p role="status">Carregando o mapa…</p></section>
- if(state==='error'||!ready)return <section className="panel projects-map" aria-labelledby={id}>{head()}<p role="alert">O mapa não pôde ser carregado. Os projetos continuam disponíveis em Projetos e entregas.</p></section>
+ if(state==='error'||!ready)return <section className="panel projects-map" aria-labelledby={id}>{head()}<p role="alert">O mapa não pôde ser carregado. Os projetos continuam disponíveis em Projetos e entregas.</p><button type="button" className="button" onClick={()=>{setState('loading');setAttempt(n=>n+1)}}>Tentar novamente</button></section>
  if(!projects.length)return <section className="panel projects-map" aria-labelledby={id}>{head()}<p className="muted">Os locais aparecem aqui quando houver projetos abertos a partir de propostas aceitas.</p></section>
  const {base,places,unplaced}=ready,s=view[3]*pinRatio,scale=home.scale
  const groups=cluster(places,scale,s*0.8)

@@ -23,6 +23,16 @@ test('Projetos na mesma cidade viram um pino; os demais explicam por que ficaram
  assert.deepEqual(unplaced.map(row=>row.project.proposal_id),[4,5,6])
 })
 
+test('Localidades repetidas são consultadas uma vez e as consultas correm juntas',async()=>{
+ let calls=0,open=0,peak=0
+ const geocode=async()=>{calls++;open++;peak=Math.max(peak,open);await new Promise(r=>setTimeout(r,20));open--;return undefined}
+ const leads=[lead('a','Rosario',{country:'AR',address_region:'Santa Fe'}),lead('b','rosario',{country:'AR',address_region:'Santa Fe'}),lead('c','Córdoba',{country:'AR',address_region:'Córdoba'}),lead('d','Fortaleza',{uf:'CE'})]
+ const {places,unplaced}=await locateProjects([project(1,'a'),project(2,'b'),project(3,'c'),project(4,'d')],leads,refs,geocode)
+ assert.equal(calls,2);assert.equal(peak,2)
+ assert.deepEqual(places.map(place=>place.label),['Fortaleza · CE'],'o Brasil aparece mesmo com o geocodificador fora do ar')
+ assert.deepEqual(unplaced.map(row=>[row.project.proposal_id,row.reason]),[[1,'Localidade não encontrada no Georef'],[2,'Localidade não encontrada no Georef'],[3,'Localidade não encontrada no Georef']])
+})
+
 test('O enquadramento cobre todos os pinos e mantém proporção e área mínima',()=>{
  const view=frame([[-38.53,-3.79],[-60.64,-32.95]])
  const [x,y,width,height]=view.viewBox

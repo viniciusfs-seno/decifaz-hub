@@ -22,28 +22,32 @@ export function brazilianMunicipality(city:string,uf:string,saved:string,refs:Ma
 
 export async function locateProjects(projects:SharedProject[],leads:Lead[],refs:MapReferences,geocode:Geocoder){
  const places=new Map<string,MapPlace>(),unplaced:Unplaced[]=[]
- for(const project of projects){
+ // Lookups start together and once per locality, so an unreachable geocoder costs one timeout, not one per project.
+ const lookups=new Map<string,Promise<Point|undefined>>()
+ const located=projects.map((project):{project:SharedProject;reason?:string;country?:string;label?:string;point?:Point;lookup?:Promise<Point|undefined>}=>{
   const lead=leads.find(row=>row.id===project.lead_id)
-  if(!lead){unplaced.push({project,reason:'Estabelecimento fora do seu acesso ou removido'});continue}
+  if(!lead)return {project,reason:'Estabelecimento fora do seu acesso ou removido'}
   const profile=(lead.commercial??{}) as Record<string,unknown>
   const country=text(profile.country)||'BR',city=text(lead.city),uf=text(profile.uf),region=text(profile.address_region)
-  if(!city){unplaced.push({project,reason:'Cidade do estabelecimento não informada'});continue}
-  let point:Point|undefined,label:string
+  if(!city)return {project,reason:'Cidade do estabelecimento não informada'}
   if(country==='BR'){
    const id=brazilianMunicipality(city,uf,text(profile.municipality_id),refs)
    const municipality=refs.municipalities.find(row=>row.id===id)
-   point=id?refs.centroids[id]:undefined
-   label=municipality?municipality.name+' · '+municipality.uf:[city,uf].filter(Boolean).join(' · ')
-   if(!point){unplaced.push({project,reason:'Município não identificado na referência do IBGE'});continue}
-  }else{
-   label=[city,region,countryName(country)].filter(Boolean).join(' · ')
-   point=await geocode({country,city,region}).catch(()=>undefined)
-   if(!point){unplaced.push({project,reason:country==='AR'?'Localidade não encontrada no Georef':'Mapa ainda sem coordenadas para '+countryName(country)});continue}
+   const label=municipality?municipality.name+' · '+municipality.uf:[city,uf].filter(Boolean).join(' · ')
+   const point=id?refs.centroids[id]:undefined
+   return point?{project,country,label,point}:{project,reason:'Município não identificado na referência do IBGE'}
   }
-  const key=fold(label)
+  const label=[city,region,countryName(country)].filter(Boolean).join(' · '),key=fold(label)
+  if(!lookups.has(key))lookups.set(key,geocode({country,city,region}).catch(()=>undefined))
+  return {project,country,label,lookup:lookups.get(key)!,reason:country==='AR'?'Localidade não encontrada no Georef':'Mapa ainda sem coordenadas para '+countryName(country)}
+ })
+ for(const row of located){
+  const point=row.point??await row.lookup
+  if(!point||!row.label||!row.country){unplaced.push({project:row.project,reason:row.reason??''});continue}
+  const key=fold(row.label)
   const place=places.get(key)
-  if(place)place.projects.push(project)
-  else places.set(key,{key,label,country,point,projects:[project]})
+  if(place)place.projects.push(row.project)
+  else places.set(key,{key,label:row.label,country:row.country,point,projects:[row.project]})
  }
  return {places:[...places.values()].sort((a,b)=>b.projects.length-a.projects.length||a.label.localeCompare(b.label,'pt-BR')),unplaced}
 }
