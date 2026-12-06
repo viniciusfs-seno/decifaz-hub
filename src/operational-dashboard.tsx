@@ -10,7 +10,7 @@ import {businessDay,filterWork,workKinds,type WorkEntry,type WorkFilter} from '.
 import {Dialog,Empty,Page,Tag} from './ui'
 
 type Detail={label:string;rows:{id:string;title:string;detail:string;lead?:string;project?:string}[]}
-export function OperationalDashboard({data,entries,projects,finance,financial,errors=[],attention,opportunities,month,setMonth,openLead,openProject,openAgenda,openEntry,openFinance,addLead}:{data:Data;entries:WorkEntry[];projects:SharedProject[];finance?:Awaited<ReturnType<typeof loadFinance>>;financial:boolean;errors?:string[];attention?:ReactNode;opportunities?:ReactNode;month:string;setMonth:(m:string)=>void;openLead:(id:string)=>void;openProject:(id:string)=>void;openAgenda:(filter:WorkFilter)=>void;openEntry:(entry:WorkEntry)=>void;openFinance:()=>void;addLead:()=>void}){
+export function OperationalDashboard({data,entries,projects,finance,financial,errors=[],attention,opportunities,map,month,setMonth,openLead,openProject,openAgenda,openEntry,openFinance,addLead}:{data:Data;entries:WorkEntry[];projects:SharedProject[];finance?:Awaited<ReturnType<typeof loadFinance>>;financial:boolean;errors?:string[];attention?:ReactNode;opportunities?:ReactNode;map?:ReactNode;month:string;setMonth:(m:string)=>void;openLead:(id:string)=>void;openProject:(id:string)=>void;openAgenda:(filter:WorkFilter)=>void;openEntry:(entry:WorkEntry)=>void;openFinance:()=>void;addLead:()=>void}){
  const [detail,setDetail]=useState<Detail>()
  const today=businessDay(),pending=filterWork(entries,{state:'pending'},today),tasks=pending.filter(e=>e.kind==='activity'),late=tasks.filter(e=>e.date&&e.date<today),due=tasks.filter(e=>e.date===today),meetings=pending.filter(e=>e.kind==='meeting'),running=projects.filter(p=>p.status==='Em andamento')
  const currency=(id:string)=>currencyOf(projects.find(p=>p.proposal_id===id)?.approved.currency??data.proposals.find(p=>p.id===id)?.currency)
@@ -39,6 +39,7 @@ export function OperationalDashboard({data,entries,projects,finance,financial,er
    </section>
    <aside className="dashboard-attention" aria-label="Prazos de contratos e obrigações">{attention}</aside>
   </div>
+  {!errors.includes('Projetos')&&map}
   <Disclosure title="Indicadores e funil" description="Visão do espaço, oportunidades e resultados">
    <div className="kpis op-kpis dashboard-stats">{cards.map(({Icon,label,value,help,action})=>{const unavailable=errors.includes(label==='Estabelecimentos'?'CRM':label==='Reuniões agendadas'?'Reuniões':label==='Projetos em andamento'?'Projetos':'Agenda');return <button className="metric" key={label} onClick={action} disabled={unavailable}><Icon size={18} aria-hidden="true"/><h2>{label}</h2><strong>{unavailable?'—':value}</strong><small>{unavailable?'Indisponível · tente Atualizar':help}</small></button>})}</div>
    {opportunities??(<section className="panel"><div className="panel-head"><h2>Funil comercial</h2><span className="muted">{data.leads.length} no CRM</span></div>
