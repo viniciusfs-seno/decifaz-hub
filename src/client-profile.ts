@@ -18,7 +18,6 @@ const text=(profile:Profile,key:string)=>typeof profile[key]==='string'?(profile
 export function visibleFields(profile:Profile){
  const kind=text(profile,'client_kind'),verification=text(profile,'verification_code'),action=Boolean(text(profile,'next_action_id')||text(profile,'next'))
  return {
-  legacyLocation:Boolean(text(profile,'region')||text(profile,'address')),
   contactInfo:text(profile,'contact_same')!=='true',
   cnpj:text(profile,'legal_form')==='pj',
   registry:kind==='professional',
@@ -28,7 +27,8 @@ export function visibleFields(profile:Profile){
   nextDetails:action,
   otherAction:text(profile,'next_action_id')==='other',
   noDueReason:action&&!text(profile,'due'),
-  legacyNext:Boolean(text(profile,'next'))&&!text(profile,'next_action_id'),
+  // Free next-action text written by meetings and follow-ups, without an action type.
+  freeNext:Boolean(text(profile,'next'))&&!text(profile,'next_action_id'),
  }
 }
 

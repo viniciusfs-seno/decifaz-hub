@@ -10,7 +10,8 @@ test('Códigos postais mantêm o formato do país, inclusive CPA e código argen
  assert.equal(postalCode('GB','SW1A 1AA'),'SW1A 1AA')
  assert.ok(validPostal('AR','2000'));assert.ok(validPostal('AR','S2000ABC'));assert.ok(!validPostal('AR','01001000'))
  assert.equal(displayBusinessLocation('Rosario',{...fields,site_type:'none'}),'Sem sede física · Rosario · Santa Fe · Argentina')
- assert.match(displayBusinessLocation('Fortaleza',{address:'Texto legado'}),/Texto legado/)
+ // Old free-text address no longer exists: the server moves it to street or location link.
+ assert.equal(displayBusinessLocation('Fortaleza',{address:'Texto legado'}),'Fortaleza')
 })
 
 test('Georef recebe apenas os parâmetros territoriais e retorna sugestões sem inventar CPA',async()=>{

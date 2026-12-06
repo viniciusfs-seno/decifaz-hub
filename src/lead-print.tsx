@@ -23,7 +23,7 @@ export function LeadPrint({lead}:{lead:PilotLead}){
   <h1>{lead.name}</h1>
   <p>{[label(clientKinds,'client_kind'),lead.segment,lead.stage].filter(Boolean).join(' · ')}</p>
   {section('Identificação e formalização',[['Formalização',label(legalForms,'legal_form')],['CNPJ',s('legal_form')==='pj'&&s('cnpj')],['Razão social',s('legal_form')==='pj'&&s('legal_name')],['Registro profissional',s('professional_registry')]])}
-  {section('Localização',[['Localização',displayBusinessLocation(lead.city,p)],['Área de atuação',s('site_type')==='none'&&s('service_area')],['Região (texto antigo)',s('region')],['Endereço (texto antigo)',s('address')]])}
+  {section('Localização',[['Localização',displayBusinessLocation(lead.city,p)],['Área de atuação',s('site_type')==='none'&&s('service_area')]])}
   {section('Canais e contato',[[terms.contact,s('contact')],['Contato do responsável',s('contact_same')==='true'?'Mesmo contato do estabelecimento':s('contactInfo')],['WhatsApp',s('whatsapp')],['Instagram',s('instagram')],['Site',s('website')],['Outros canais',s('other')]])}
   {section('Contexto comercial',[['Origem',[s('origin'),s('origin_other')].filter(Boolean).join(' · ')],['Verificação',label(verificationOptions,'verification_code')||s('verification')],['Critérios conferidos',criteria],['Evidências da verificação',md('verification_note')],['Necessidades identificadas',md('needs')]])}
   {section('Encaminhamento',[['Responsável Decifaz',s('owner')],['Próxima ação',s('next')],['Detalhes da próxima ação',md('next_details')],['Prazo',s('due')&&new Date(s('due')+'T12:00:00').toLocaleDateString('pt-BR')],['Motivo para ausência de prazo',!s('due')&&s('noDueReason')]])}

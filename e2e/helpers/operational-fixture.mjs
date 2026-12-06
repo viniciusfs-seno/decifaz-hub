@@ -9,20 +9,21 @@ export async function operationalFixture(env=process.env){
  const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Fortaleza'}).format(new Date())
  const shift=n=>{const d=new Date(today+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)}
  await checked(admin.from('hub_workspaces').insert([{id:workspace,name:'Decifaz · Prévia fictícia'},{id:other,name:'Outro espaço fictício'}]))
- async function account(role){
+ // The lead owners below are names of these accounts, so they link to members as in production.
+ async function account(role,name){
   const email=uuid()+'@example.invalid',password=uuid()
-  const {user}=await checked(admin.auth.admin.createUser({email,password,email_confirm:true}));users.push(user.id)
+  const {user}=await checked(admin.auth.admin.createUser({email,password,email_confirm:true,...(name?{user_metadata:{name}}:{})}));users.push(user.id)
   await checked(admin.from('hub_members').insert({workspace_id:workspace,user_id:user.id,role}))
   const client=createClient(endpoint,env.VITE_SUPABASE_PUBLISHABLE_KEY,options)
   const {session}=await checked(client.auth.signInWithPassword({email,password}))
   return {id:user.id,client,session,email,password}
  }
- const owner=await account('admin'),second=await account('admin'),restricted=await account('commercial')
+ const owner=await account('admin','Marina · fictícia'),second=await account('admin','Caio · fictício'),restricted=await account('commercial')
  await checked(admin.from('hub_members').insert({workspace_id:other,user_id:restricted.id,role:'commercial'}))
  const lead=uuid(),prospect=uuid(),meetingLead=uuid(),proposal=uuid(),meeting=uuid()
  await checked(admin.from('hub_leads').insert([
   {workspace_id:workspace,id:lead,name:'Café Horizonte · fictício',segment:'Alimentação',city:'Fortaleza',stage:'Ganho',profile:{owner:'Marina · fictícia',needs:'Organizar pedidos e atendimento'}},
-  {workspace_id:workspace,id:prospect,name:'Studio Aurora · fictício',segment:'Serviços',city:'Fortaleza',stage:'Qualificado',profile:{owner:'Caio · fictício',next:'Validar diagnóstico',due:today}},
+  {workspace_id:workspace,id:prospect,name:'Studio Aurora · fictício',segment:'Serviços Profissionais',city:'Fortaleza',stage:'Qualificado',profile:{owner:'Caio · fictício',next:'Validar diagnóstico',due:today}},
   {workspace_id:workspace,id:meetingLead,name:'Mercado Sol · fictício',segment:'Varejo',city:'Eusébio',stage:'Reunião marcada',profile:{owner:'Marina · fictícia'}},
  ]))
  const body={title:'Pedidos digitais · Horizonte',scope:'Cardápio e fila de atendimento',services:['Cardápio digital'],setup:2400,monthly:180,terms:'Condição fictícia reservada',validity:shift(7),events:[],version:1}
