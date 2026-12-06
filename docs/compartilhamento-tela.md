@@ -1,6 +1,31 @@
 # Tela por link — funcionamento e homologação
 
-## Perfil econômico atual — substitui limites anteriores
+## Perfil por rota (dezembro de 2026): substitui o perfil econômico abaixo
+
+O vídeo vai direto do navegador de quem apresenta para cada espectador (WebRTC ponto a ponto), sem passar por servidor e sem custo. O Supabase só troca a negociação (SDP e candidatos ICE), como antes. O TURN, a única parte paga, só entra quando a rede impede a conexão direta.
+
+| Limite | Rota direta | Retransmissão (TURN) |
+|---|---|---|
+| Duração da sessão | 60 minutos | 5 minutos por conexão, a partir da emissão da credencial |
+| Espectadores aprovados | até 3, cada um com a própria conexão; até 8 pedidos de entrada | igual |
+| Vídeo | até 1920 × 1080, 15 FPS e 1,5 Mbit/s por espectador | 1280 × 720 (reduzido no envio), 5 FPS e 256 kbit/s |
+| Convite | 10 minutos para novas entradas | igual |
+| Sessões ativas no Hub | 1 em toda a instalação | igual |
+
+Como funciona:
+
+1. **Primeira tentativa direta:** cada conexão começa só com STUN (Cloudflare e Google), sem credencial TURN.
+2. **Fallback:** se a conexão não se estabelecer em 15 segundos (ou falhar), apresentador e espectador pedem a credencial de retransmissão e tentam de novo. Uma conexão direta que já funcionou tenta direto outra vez.
+3. **Uma credencial por conexão:** `hub_screen_relay` emite no máximo uma credencial por apresentador e por espectador em cada sessão, com validade de até 300 segundos. Os clientes oficiais também fecham a conexão retransmitida ao fim desse prazo. Assim o consumo de TURN por sessão fica limitado, mesmo com 60 minutos de sessão.
+4. **Rota visível:** depois de conectar, o app lê no `getStats` o par de candidatos escolhido. Na retransmissão aplica o perfil econômico e avisa as duas pontas; na rota direta informa "sem custo de retransmissão".
+
+Cada espectador consome upload de quem apresenta (até cerca de 1,5 Mbit/s cada, ou seja, até 4,5 Mbit/s com 3 espectadores). Áudio continua desligado e não homologado.
+
+Migração: `20261207010000_tela_por_rota.sql`, expansiva. A oferta e os candidatos do apresentador passam para `hub_private.screen_requests`, um registro por espectador. As colunas antigas de `screen_sessions` ficam sem uso. O frontend anterior não negocia com as funções novas, então a migração e o frontend devem ser publicados juntos. Recuperação: o frontend anterior volta a funcionar só se as funções forem restauradas a partir de `20261121020000_tela_por_link.sql`; não há dado de negócio envolvido, apenas sessões efêmeras.
+
+Testes: `e2e/screen-link-real.spec.mjs` cobre a captura nativa com **dois espectadores simultâneos** pela rota direta, o limite de três aprovados, a credencial única de retransmissão e o fallback, em que a primeira tentativa direta é bloqueada e cada ponta pede a retransmissão uma única vez.
+
+## Perfil econômico (substituído)
 
 O #40 permanece em rascunho sobre a main `510555b` (#42/#43 publicados). Sem merge, migração remota, publicação ou contratação nesta rodada. Central, avisos internos e e-mail desligado preservados. SHA final e resultados no corpo do PR e nos artefatos imutáveis do CI correspondente.
 
