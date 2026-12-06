@@ -23,7 +23,7 @@ export type Lead = {revision?:number;commercial?:CommercialProfile;id:string; na
 export type Triage = {digital?:DigitalPresenceRecord;ownerId?:string;nextActionId?:string;leadId:string; presence:Record<string,string>; observations:string; reports:string; hypotheses:string; evidence:string; services:string[]; scores:(number|null)[]; approach:string; owner:string; next:string; due:string; completed:boolean; updated:string}
 export type Activity = {completedOn?:string;reviewSource?:{target:'lead'|'propostas'|'projetos'|'financeiro';id:string;title:string};id:string; leadId:string; projectId:string; title:string; description:string; kind:string; owner:string; due:string; priority:string; status:string; result:string}
 export type Meeting = {ownerId?:string;opportunityId?:string;startsAt?:string;commercial_result?:{summary:string;outcome:string;reason:string;actor_id:string;recorded_at:string;occurred_on:string};projectId?:string;contractId?:string;revision?:number;agenda?:string; selectedSolutions?:string[];callUrl?:string;id:string; leadId:string; date:string; participants:string; state:'Agendada'|'Realizada'|'Cancelada'; answers:Record<number,string>; checked:number[]; summary:string; tools:string; objections:string; budget:string; next:string; owner:string; due:string}
-export type Proposal = {opportunityId?:string;id:string;leadId:string;title:string;services:string[];scope:string;setup:number;monthly:number;terms:string;validity:string;version:number;status:string;seriesId?:string;meetingId?:string;sentAt?:string;decisionAt?:string;decisionNote?:string;events?:{status:string;date:string;note:string}[]}
+export type Proposal = {opportunityId?:string;id:string;leadId:string;title:string;services:string[];scope:string;setup:number;monthly:number;currency?:Currency;terms:string;validity:string;version:number;status:string;seriesId?:string;meetingId?:string;sentAt?:string;decisionAt?:string;decisionNote?:string;events?:{status:string;date:string;note:string}[]}
 export type Project = {delivery?:{checks:string[];acceptedAt:string;reference:string;notes:string};approved?:{version:number;title:string;scope:string;services:string[];terms:string;setup:number;monthly:number;acceptance?:string;acceptedAt?:string};handoff?:{checks:string[];reference:string;notes:string;completedAt?:string};id:string;leadId:string;proposalId:string;title:string;owner:string;stage:string;due:string;tasks:string;deliverables:string;status:string}
 export type Finance = {origin?:{proposalId:string;kind:'Implantação'|'Mensalidade';period:string};id:string;leadId:string;projectId:string;title:string;kind:'Receita'|'Despesa';amount:number;due:string;paid:string;state:'Previsto'|'Realizado';recurring:boolean}
 export type ReviewClosure = {week:string;closedOn:string;notes:string;actions:Pick<Activity,'id'|'title'|'owner'|'due'|'status'>[]}
@@ -35,7 +35,19 @@ export function day(offset=0) {
  return date.toISOString().slice(0,10)
 }
 export const dateLabel = (value:string) => value ? value.slice(0,10).split('-').reverse().join('/') : '—'
-export const money = (value:number) => new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(value)
+// Proposals are priced in BRL or ARS; everything that comes from a proposal keeps its currency.
+// Records saved before currencies existed have none and are BRL.
+export type Currency = 'BRL'|'ARS'
+export const currencies:Currency[] = ['BRL','ARS']
+export const currencyNames:Record<Currency,string> = {BRL:'Real (R$)',ARS:'Peso argentino (ARS)'}
+export const currencyOf = (value:unknown):Currency => value==='ARS'?'ARS':'BRL'
+export const suggestedCurrency = (country:unknown):Currency => country==='AR'?'ARS':'BRL'
+export const currencySymbol = (currency:Currency) => currency==='ARS'?'ARS':'R$'
+export const money = (value:number,currency:Currency='BRL') => new Intl.NumberFormat('pt-BR',{style:'currency',currency}).format(value)
+// Totals in different currencies are shown side by side and never added together.
+export type CurrencyTotals = Partial<Record<Currency,number>>
+export function addTo(totals:CurrencyTotals,currency:Currency,value:number){totals[currency]=(totals[currency]??0)+value;return totals}
+export const moneyTotals = (totals:CurrencyTotals,scale=1) => currencies.filter(currency=>currency==='BRL'||totals[currency]).map(currency=>money((totals[currency]??0)/scale,currency)).join(' · ')
 export const norm = (value:string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
 export const active = (stage:Stage) => !(['Ganho','Perdido','Arquivado'] as Stage[]).includes(stage)
 export const pending = (a:Activity) => a.status !== 'Concluída' && a.status !== 'Cancelada'

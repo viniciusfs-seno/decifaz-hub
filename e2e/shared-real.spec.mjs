@@ -174,8 +174,8 @@ test('membros compartilham chamados e lançamentos financeiros com isolamento',a
  const stream=await download.createReadStream()
  let csv=''
  for await(const chunk of stream)csv+=chunk.toString()
- expect(csv).toContain('"Despesa prevista";"Licença de teste";"'+month+'";"25,00"')
- expect(csv).toMatch(/"Despesa paga";"Licença de teste";"[^"]+";"30,00";"Realizado"/)
+ expect(csv).toContain('"Despesa prevista";"Licença de teste";"'+month+'";"BRL";"25,00"')
+ expect(csv).toMatch(/"Despesa paga";"Licença de teste";"[^"]+";"BRL";"30,00";"Realizado"/)
  expect(csv).toContain('"Estornado"')
 
  await page.getByRole('button',{name:'Central comercial',exact:true}).click()

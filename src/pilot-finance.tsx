@@ -3,7 +3,7 @@ import {allRows} from './load-all'
 import {useViewState} from './view-state'
 import {useState} from 'react'
 import type {SupabaseClient} from '@supabase/supabase-js'
-import {type Proposal,dateLabel,day,money,uid} from './domain'
+import {type Proposal,currencyOf,currencySymbol,dateLabel,day,money,moneyTotals,uid} from './domain'
 import type {SharedProject} from './pilot-projects'
 import {chargeKey as key,cents,financeMetrics,type Forecast,type Receipt,type Expense} from './shared-finance-metrics'
 import {Empty,Field,Page} from './ui'
@@ -40,7 +40,9 @@ export function SharedFinance({client,workspace,projects,proposals=[],forecasts,
  const [overdueOnly,setOverdueOnly]=useViewState('finance-overdue',false)
  const [reverseId,setReverseId]=useState('')
  const [reason,setReason]=useState('')
- const summary=financeMetrics(forecasts,receipts,expenses,day(),month)
+ // A charge is in the currency of the proposal it comes from; the project copy wins when there is one.
+ const currency=(id:string)=>currencyOf(projects.find(item=>item.proposal_id===id)?.approved.currency??proposals.find(q=>q.id===id)?.currency)
+ const summary=financeMetrics(forecasts,receipts,expenses,day(),month,currency)
  const {outstanding}=summary
  const shownForecasts=summary.scope.forecasts.filter(item=>!overdueOnly||(item.due_on<day()&&outstanding(item)>0))
  const shownReceipts=summary.scope.receipts
@@ -50,12 +52,12 @@ export function SharedFinance({client,workspace,projects,proposals=[],forecasts,
  const label=(id:string)=>projects.find(item=>item.proposal_id===id)?.approved.title??proposals.find(q=>q.id===id)?.title??'Contrato / proposta vinculada'
 
  function exportReport(){
-  const rows=[['Registro','Descrição','Data','Valor','Situação']]
+  const rows=[['Registro','Descrição','Data','Moeda','Valor','Situação']]
   const format=(amount:number)=>amount.toFixed(2).replace('.',',')
-  for(const item of summary.scope.forecasts)rows.push(['Receita prevista',label(item.proposal_id)+' · '+item.kind,dateLabel(item.due_on),format(item.amount),''])
-  for(const item of shownReceipts)rows.push(['Recebimento',label(item.proposal_id)+' · '+item.kind,dateLabel(item.received_on),format(item.amount),item.reversed_at?'Estornado':'Realizado'])
-  for(const item of summary.scope.expenses)rows.push(['Despesa prevista',item.title,dateLabel(item.due_on),format(item.amount),''])
-  for(const item of summary.scope.payments)rows.push(['Despesa paga',item.title,dateLabel(item.paid_on!),format(item.paid_amount!), 'Realizado'])
+  for(const item of summary.scope.forecasts)rows.push(['Receita prevista',label(item.proposal_id)+' · '+item.kind,dateLabel(item.due_on),currency(item.proposal_id),format(item.amount),''])
+  for(const item of shownReceipts)rows.push(['Recebimento',label(item.proposal_id)+' · '+item.kind,dateLabel(item.received_on),currency(item.proposal_id),format(item.amount),item.reversed_at?'Estornado':'Realizado'])
+  for(const item of summary.scope.expenses)rows.push(['Despesa prevista',item.title,dateLabel(item.due_on),'BRL',format(item.amount),''])
+  for(const item of summary.scope.payments)rows.push(['Despesa paga',item.title,dateLabel(item.paid_on!),'BRL',format(item.paid_amount!), 'Realizado'])
   const url=URL.createObjectURL(new Blob(['\uFEFF',financeCsv(rows)],{type:'text/csv;charset=utf-8'}))
   const link=document.createElement('a')
   link.href=url
@@ -66,8 +68,8 @@ export function SharedFinance({client,workspace,projects,proposals=[],forecasts,
  return <Page title="Financeiro" description="Acompanhe previsões e registre os valores que a Decifaz já recebeu." actions={<button className="button" onClick={exportReport}>Exportar relatório CSV</button>}>
   <div className="toolbar"><Field label="Mês de referência" type="month" value={month} on={setMonth}/><button className="button" onClick={()=>setMonth('')}>Todos os meses</button><label><input type="checkbox" checked={overdueOnly} onChange={e=>setOverdueOnly(e.target.checked)}/> Só previsões atrasadas</label></div>
   <div className="kpis">
-   {[['Receita prevista',summary.forecast],['Recebido',summary.received],['Saldo a receber',summary.balance],['Saldo atrasado',summary.overdue],['Despesas previstas',summary.expenses],['Despesas pagas',summary.paidExpenses]].map(([name,value])=>
-    <article className="metric card" key={name}><h2>{name}</h2><strong>{money(Number(value)/100)}</strong></article>)}
+   {([['Receita prevista',summary.forecast],['Recebido',summary.received],['Saldo a receber',summary.balance],['Saldo atrasado',summary.overdue],['Despesas previstas',{BRL:summary.expenses}],['Despesas pagas',{BRL:summary.paidExpenses}]] as const).map(([name,value])=>
+    <article className="metric card" key={name}><h2>{name}</h2><strong>{moneyTotals(value,100)}</strong></article>)}
   </div>
   <div className="dashboard-grid">
    <section className="card panel"><h2>Nova previsão</h2>
@@ -80,7 +82,7 @@ export function SharedFinance({client,workspace,projects,proposals=[],forecasts,
      </select></label>
      <Field label="Tipo" value={kind} options={kinds} on={setKind}/>
      <Field label="Vencimento" type="date" required value={due} on={setDue}/>
-     {selected&&<p>Valor aprovado · {money(value??0)}</p>}
+     {selected&&<p>Valor aprovado · {money(value??0,currencyOf(selected.approved.currency))}</p>}
      <button className="button primary" disabled={busy}>Registrar previsão</button>
     </WorkflowForm>:<Empty title="Nenhum projeto disponível" detail="Abra um projeto a partir de uma proposta aceita."/>}
    </section>
@@ -97,8 +99,8 @@ export function SharedFinance({client,workspace,projects,proposals=[],forecasts,
       </option>)}
      </select></label>
      <Field label="Data do recebimento" type="date" max={day()} required value={received} on={setReceived}/>
-     <Field label="Valor recebido (R$)" type="number" required min={0.01} max={current?outstanding(current)/100:undefined} step="0.01" value={amount} on={setAmount}/>
-     {current&&<p>Saldo desta previsão · {money(outstanding(current)/100)}</p>}
+     <Field label={'Valor recebido ('+currencySymbol(current?currency(current.proposal_id):'BRL')+')'} type="number" required min={0.01} max={current?outstanding(current)/100:undefined} step="0.01" value={amount} on={setAmount}/>
+     {current&&<p>Saldo desta previsão · {money(outstanding(current)/100,currency(current.proposal_id))}</p>}
      {current&&cents(Number(amount))>outstanding(current)&&<p role="alert">O valor informado excede o saldo.</p>}
      {received>day()&&<p role="alert">A data do recebimento deve ser hoje ou anterior.</p>}
      <button className="button primary" disabled={busy}>Salvar recebimento</button>
@@ -108,12 +110,12 @@ export function SharedFinance({client,workspace,projects,proposals=[],forecasts,
   <section className="card panel"><h2>Previsões</h2>{shownForecasts.length?<div className="table-wrap"><table>
    <thead><tr><th>Projeto</th><th>Tipo</th><th>Vencimento</th><th>Previsto</th><th>Saldo</th></tr></thead>
    <tbody>{shownForecasts.map(item=><tr key={key(item)}><td>{label(item.proposal_id)}</td><td>{item.kind}</td>
-    <td>{dateLabel(item.due_on)}</td><td>{money(item.amount)}</td><td>{money(outstanding(item)/100)}</td></tr>)}</tbody>
+    <td>{dateLabel(item.due_on)}</td><td>{money(item.amount,currency(item.proposal_id))}</td><td>{money(outstanding(item)/100,currency(item.proposal_id))}</td></tr>)}</tbody>
   </table></div>:<Empty title="Nenhuma previsão registrada"/>}</section>
   <section className="card panel"><h2>Recebimentos</h2>{shownReceipts.length?<div className="table-wrap"><table>
    <thead><tr><th>Projeto</th><th>Tipo</th><th>Data efetiva</th><th>Valor original</th><th>Estorno</th></tr></thead>
    <tbody>{shownReceipts.map(item=><tr key={key(item)+item.id}><td>{label(item.proposal_id)}</td><td>{item.kind}</td>
-    <td>{dateLabel(item.received_on)}</td><td>{money(item.amount)}</td><td>{item.reversed_at?
+    <td>{dateLabel(item.received_on)}</td><td>{money(item.amount,currency(item.proposal_id))}</td><td>{item.reversed_at?
     <span>Estornado em {dateLabel(item.reversed_at)} · {item.reversal_reason}</span>:reverseId===item.id?
     <WorkflowForm onSubmit={e=>{e.preventDefault();if(reason.trim()&&!busy)void write(()=>client.rpc('hub_reverse_receipt',{
      w:workspace,p:item.proposal_id,k:item.kind,m:item.period,i:item.id,reason:reason.trim()

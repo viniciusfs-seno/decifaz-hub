@@ -2,7 +2,7 @@ import type {ReactNode} from 'react'
 import {Disclosure} from './portal-patterns'
 import {useState} from 'react'
 import {ArrowUpRight,CalendarDays,FolderKanban,ListTodo,Plus,Target,Users,Wallet} from 'lucide-react'
-import {dateLabel,grade,money,stages,type Data} from './domain'
+import {currencyOf,dateLabel,grade,money,moneyTotals,stages,type Data} from './domain'
 import {financeMetrics} from './shared-finance-metrics'
 import type {loadFinance} from './pilot-finance'
 import type {SharedProject} from './pilot-projects'
@@ -13,14 +13,15 @@ type Detail={label:string;rows:{id:string;title:string;detail:string;lead?:strin
 export function OperationalDashboard({data,entries,projects,finance,financial,errors=[],attention,opportunities,map,month,setMonth,openLead,openProject,openAgenda,openEntry,openFinance,addLead}:{data:Data;entries:WorkEntry[];projects:SharedProject[];finance?:Awaited<ReturnType<typeof loadFinance>>;financial:boolean;errors?:string[];attention?:ReactNode;opportunities?:ReactNode;map?:ReactNode;month:string;setMonth:(m:string)=>void;openLead:(id:string)=>void;openProject:(id:string)=>void;openAgenda:(filter:WorkFilter)=>void;openEntry:(entry:WorkEntry)=>void;openFinance:()=>void;addLead:()=>void}){
  const [detail,setDetail]=useState<Detail>()
  const today=businessDay(),pending=filterWork(entries,{state:'pending'},today),tasks=pending.filter(e=>e.kind==='activity'),late=tasks.filter(e=>e.date&&e.date<today),due=tasks.filter(e=>e.date===today),meetings=pending.filter(e=>e.kind==='meeting'),running=projects.filter(p=>p.status==='Em andamento')
- const billing=financial&&finance?financeMetrics(finance[0].data??[],finance[1].data??[],finance[2].data??[],today,month):undefined
+ const currency=(id:string)=>currencyOf(projects.find(p=>p.proposal_id===id)?.approved.currency??data.proposals.find(p=>p.id===id)?.currency)
+ const billing=financial&&finance?financeMetrics(finance[0].data??[],finance[1].data??[],finance[2].data??[],today,month,currency):undefined
  const daySlices=[{period:'overdue',label:'Vencidos'},{period:'today',label:'Hoje'},{period:'week',label:'Próximos 7 dias'}] as const
  const listLeads=(label:string,leads= data.leads)=>setDetail({label,rows:leads.map(l=>({id:l.id,title:l.name,detail:l.stage+' · '+(l.owner||'Sem responsável'),lead:l.id}))})
  const listProjects=()=>setDetail({label:'Projetos em andamento',rows:running.map(p=>({id:p.proposal_id,title:p.approved.title,detail:(p.owner||'Sem responsável')+' · '+dateLabel(p.due_on??''),project:p.proposal_id}))})
  const showFinance=(received:boolean)=>{
   if(!billing)return
   const rows=received?billing.scope.receipts.filter(r=>!r.reversed_at):billing.scope.forecasts
-  setDetail({label:(received?'Receita recebida':'Receita prevista')+' · '+month,rows:rows.map((r,i)=>({id:r.proposal_id+'-'+i,title:projects.find(p=>p.proposal_id===r.proposal_id)?.approved.title??data.proposals.find(p=>p.id===r.proposal_id)?.title??'Contrato / proposta',detail:r.kind+' · '+money(r.amount)+' · '+dateLabel('received_on' in r?r.received_on:r.due_on),...(projects.some(p=>p.proposal_id===r.proposal_id)?{project:r.proposal_id}:{lead:data.proposals.find(p=>p.id===r.proposal_id)?.leadId})}))})
+  setDetail({label:(received?'Receita recebida':'Receita prevista')+' · '+month,rows:rows.map((r,i)=>({id:r.proposal_id+'-'+i,title:projects.find(p=>p.proposal_id===r.proposal_id)?.approved.title??data.proposals.find(p=>p.id===r.proposal_id)?.title??'Contrato / proposta',detail:r.kind+' · '+money(r.amount,currency(r.proposal_id))+' · '+dateLabel('received_on' in r?r.received_on:r.due_on),...(projects.some(p=>p.proposal_id===r.proposal_id)?{project:r.proposal_id}:{lead:data.proposals.find(p=>p.id===r.proposal_id)?.leadId})}))})
  }
  const cards=[
   {Icon:Users,label:'Estabelecimentos',value:data.leads.length,help:'Abrir o CRM do espaço',action:()=>listLeads('Estabelecimentos')},
@@ -46,7 +47,7 @@ export function OperationalDashboard({data,entries,projects,finance,financial,er
     <button className="button compact" onClick={()=>listLeads('Prioridade A',data.leads.filter(l=>grade(data.triages.find(t=>t.leadId===l.id))?.label==='A'))}>Ver oportunidades de prioridade A</button>
    </section>)}
   <section className="panel op-finance"><div className="panel-head"><h2>Financeiro do mês selecionado</h2><label className="field"><span>Mês de análise</span><input type="month" value={month} onChange={e=>{if(e.target.value)setMonth(e.target.value)}}/></label></div>
-   {financial?billing?<><div className="op-money-grid"><button onClick={()=>showFinance(false)}><Wallet size={20}/><span>Receita prevista</span><strong>{money(billing.forecast/100)}</strong><small>Vencimentos no mês · abrir lista</small></button><button onClick={()=>showFinance(true)}><Wallet size={20}/><span>Receita recebida</span><strong>{money(billing.received/100)}</strong><small>Recebimentos no mês, sem estornos</small></button></div><p className="muted"><span>Saldo atrasado no mês</span>: {money(billing.overdue/100)}. Previsão e recebimento são medidas separadas. O Financeiro e o CSV usam o mesmo mês.</p><button className="button" onClick={openFinance}>Abrir financeiro neste mês</button></>:<p role="status">Financeiro indisponível. Os demais módulos continuam disponíveis; use Atualizar para tentar novamente.</p>:<p className="muted">Valores financeiros são restritos aos papéis autorizados. As ações operacionais continuam disponíveis.</p>}
+   {financial?billing?<><div className="op-money-grid"><button onClick={()=>showFinance(false)}><Wallet size={20}/><span>Receita prevista</span><strong>{moneyTotals(billing.forecast,100)}</strong><small>Vencimentos no mês · abrir lista</small></button><button onClick={()=>showFinance(true)}><Wallet size={20}/><span>Receita recebida</span><strong>{moneyTotals(billing.received,100)}</strong><small>Recebimentos no mês, sem estornos</small></button></div><p className="muted"><span>Saldo atrasado no mês</span>: {moneyTotals(billing.overdue,100)}. Previsão e recebimento são medidas separadas. O Financeiro e o CSV usam o mesmo mês.</p><button className="button" onClick={openFinance}>Abrir financeiro neste mês</button></>:<p role="status">Financeiro indisponível. Os demais módulos continuam disponíveis; use Atualizar para tentar novamente.</p>:<p className="muted">Valores financeiros são restritos aos papéis autorizados. As ações operacionais continuam disponíveis.</p>}
   </section>
   </Disclosure>
   {detail&&<Dialog title={detail.label} subtitle={detail.rows.length+' registros no recorte'} onClose={()=>setDetail(undefined)}><div className="dialog-body">{detail.rows.length?<ul className="report-records">{detail.rows.map(r=><li key={r.id}><button className="text-button" onClick={()=>{setDetail(undefined);if(r.project)openProject(r.project);else if(r.lead)openLead(r.lead)}}>{r.title}</button><small>{r.detail}</small></li>)}</ul>:<Empty title="Nenhum registro neste recorte"/>}</div></Dialog>}

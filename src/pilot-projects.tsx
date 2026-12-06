@@ -3,7 +3,7 @@ import {Disclosure,RecordSummary,RecordTabs} from './portal-patterns'
 import {useViewState} from './view-state'
 import {useState,type ReactNode} from 'react'
 import type {SupabaseClient} from '@supabase/supabase-js'
-import {dateLabel,day,money,type Lead,type Proposal} from './domain'
+import {currencyOf,dateLabel,day,money,type Lead,type Proposal} from './domain'
 import {deliveryChecks} from './delivery'
 import {Dialog,Empty,Field,Form,Page,Tag} from './ui'
 
@@ -12,7 +12,7 @@ export type SharedProject={
  proposal_id:string; lead_id:string; owner:string; due_on:string|null;
  delivery:{checks:string[];acceptedAt:string;reference:string}|null;
  status:typeof statuses[number]; deliverables:string;
- approved:Pick<Proposal,'title'|'version'|'scope'|'services'|'setup'|'monthly'|'terms'|'decisionAt'|'decisionNote'>
+ approved:Pick<Proposal,'title'|'version'|'scope'|'services'|'setup'|'monthly'|'currency'|'terms'|'decisionAt'|'decisionNote'>
 }
 export type ProjectUpdate=Pick<SharedProject,'owner'|'due_on'|'status'|'deliverables'>
 
@@ -82,7 +82,7 @@ export function SharedProjectEditor({item,close,save,accept,support,meetings,his
    <Disclosure title="Escopo e condições aprovadas" description={'Proposta · versão '+approved.version}>
    <p className="details-line">{approved.scope}</p>
    {approved.services.length>0&&<p>{approved.services.join(' · ')}</p>}
-   {approved.setup!==undefined&&<p>Implantação {money(approved.setup)} · Mensalidade {money(approved.monthly)}</p>}
+   {approved.setup!==undefined&&<p>Implantação {money(approved.setup,currencyOf(approved.currency))} · Mensalidade {money(approved.monthly,currencyOf(approved.currency))}</p>}
    {approved.terms&&<p className="details-line">{approved.terms}</p>}
    </Disclosure>
   </Form></fieldset>},

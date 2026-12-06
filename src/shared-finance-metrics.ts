@@ -1,3 +1,4 @@
+import {addTo,type Currency,type CurrencyTotals} from './domain.ts'
 export type Charge={proposal_id:string;kind:string;period:string;amount:number}
 export type Forecast=Charge&{due_on:string}
 export type Receipt=Charge&{id:string;received_on:string;reversed_at:string|null;reversal_reason:string|null}
@@ -15,20 +16,22 @@ export function financeScope(forecasts:Forecast[],receipts:Receipt[],expenses:Ex
  }
 }
 
-export function financeMetrics(forecasts:Forecast[],receipts:Receipt[],expenses:Expense[],today:string,month=''){
+// Revenue totals are kept per currency (the currency of the proposal behind each charge). Expenses are BRL.
+export function financeMetrics(forecasts:Forecast[],receipts:Receipt[],expenses:Expense[],today:string,month='',currencyFor:(proposalId:string)=>Currency=()=>'BRL'){
  const scope=financeScope(forecasts,receipts,expenses,month)
  const active=receipts.filter(item=>!item.reversed_at)
  const paid=new Map<string,number>()
  for(const item of active)paid.set(chargeKey(item),(paid.get(chargeKey(item))??0)+cents(item.amount))
  const outstanding=(item:Forecast)=>Math.max(0,cents(item.amount)-(paid.get(chargeKey(item))??0))
  const due=scope.forecasts
+ const total=<T extends Charge>(items:T[],value:(item:T)=>number)=>items.reduce<CurrencyTotals>((sum,item)=>addTo(sum,currencyFor(item.proposal_id),value(item)),{BRL:0})
  return {
   outstanding,
   scope,
-  forecast:due.reduce((sum,item)=>sum+cents(item.amount),0),
-  received:scope.receipts.filter(item=>!item.reversed_at).reduce((sum,item)=>sum+cents(item.amount),0),
-  overdue:due.filter(item=>item.due_on<today).reduce((sum,item)=>sum+outstanding(item),0),
-  balance:due.reduce((sum,item)=>sum+outstanding(item),0),
+  forecast:total(due,item=>cents(item.amount)),
+  received:total(scope.receipts.filter(item=>!item.reversed_at),item=>cents(item.amount)),
+  overdue:total(due.filter(item=>item.due_on<today),outstanding),
+  balance:total(due,outstanding),
   expenses:scope.expenses.reduce((sum,item)=>sum+cents(item.amount),0),
   paidExpenses:scope.payments.reduce((sum,item)=>sum+cents(item.paid_amount??0),0),
  }
