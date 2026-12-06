@@ -73,8 +73,8 @@ Comparativos de UX reproduzíveis: `node scripts/ux-baseline-captures.mjs`, com 
 
 ## Deploy e operação
 
-- Frontend oficial: [decifaz-hub.vercel.app](https://decifaz-hub.vercel.app/).
-- Em produção, use esse endereço em **Site URL** e **Redirect URLs** no Supabase Auth. O endereço se mantém entre deploys.
+- Frontend oficial: [hub.decifaz.com.br](https://hub.decifaz.com.br/). O endereço `decifaz-hub.vercel.app` é o antigo.
+- Em produção, use o endereço oficial em **Site URL** e **Redirect URLs** no Supabase Auth.
 - Na Vercel, configure as variáveis do exemplo para o ambiente desejado. O build incorpora as variáveis `VITE_`; mantenha senhas e chaves administrativas fora delas. Domínios `.vercel.app` exigem login compartilhado.
 - As migrações versionadas ficam em `supabase/migrations/` e a função de acesso em `supabase/functions/hub-workspaces/`.
 
