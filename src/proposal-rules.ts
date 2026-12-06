@@ -1,4 +1,4 @@
-import {dateLabel,day,event,money,stages,upsert,type Data,type Proposal,type Stage} from './domain.ts'
+import {dateLabel,day,currencyOf,event,money,stages,upsert,type Data,type Proposal,type Stage} from './domain.ts'
 
 export const proposalStatuses=['Rascunho','Enviada','Negociação','Aceita','Recusada','Expirada','Substituída']
 export type ProposalDecision={status:string;date:string;note:string}
@@ -15,7 +15,7 @@ export function proposalVersions(proposals:Proposal[]){
 }
 
 export function proposalText(p:Proposal,lead:string){
- return [p.title+' · v'+p.version,'Estabelecimento: '+lead,'Validade: '+dateLabel(p.validity),p.services.length?'Soluções: '+p.services.join(', '):'','Escopo\n'+p.scope,'Implantação: '+money(p.setup),'Mensalidade: '+money(p.monthly),p.terms?'Condições\n'+p.terms:''].filter(Boolean).join('\n\n')
+ return [p.title+' · v'+p.version,'Estabelecimento: '+lead,'Validade: '+dateLabel(p.validity),p.services.length?'Soluções: '+p.services.join(', '):'','Escopo\n'+p.scope,'Implantação: '+money(p.setup,currencyOf(p.currency)),'Mensalidade: '+money(p.monthly,currencyOf(p.currency)),p.terms?'Condições\n'+p.terms:''].filter(Boolean).join('\n\n')
 }
 
 export function applyProposal(data:Data,p:Proposal,decision?:ProposalDecision):{data:Data;message:string}|{error:string}{

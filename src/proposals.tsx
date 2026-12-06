@@ -4,7 +4,7 @@ import {useState,type ReactNode} from 'react'
 import {useViewState} from './view-state'
 import type {Solution} from './shared-catalog'
 import {FileText,Plus} from 'lucide-react'
-import {dateLabel,day,money,norm,solutions,uid,type Data,type Proposal} from './domain'
+import {currencies,currencyNames,currencyOf,currencySymbol,dateLabel,day,money,norm,solutions,suggestedCurrency,uid,type Currency,type Data,type Proposal} from './domain'
 import {Choices,Dialog,Empty,Field,Form,Page,Tag} from './ui'
 import {proposalStatuses,proposalVersions,proposalText,type ProposalDecision} from './proposal-rules'
 
@@ -15,12 +15,15 @@ export function Proposals({data,add,open}:{data:Data;add:()=>void;open:(id:strin
  return <Page title="Propostas comerciais" description="Prepare o escopo a partir do diagnóstico e registre o retorno do cliente." actions={<button className="button primary" onClick={add}><Plus size={16}/> Nova proposta</button>}>
  <div className="toolbar"><Field label="Buscar proposta ou estabelecimento" value={query} on={setQuery}/><Field label="Situação da versão atual" value={status} options={proposalStatuses} on={setStatus}/></div>
  <p className="view-summary" role="status"><span><b>{rows.length}</b> propostas · somente a versão atual de cada série</span><span>Abra uma proposta para consultar versões e ações permitidas.</span></p>
- <div className="card table-wrap">{rows.length?<table><thead><tr><th>Proposta</th><th>Estabelecimento</th><th>Versão atual</th><th>Implantação</th><th>Mensalidade</th><th>Validade</th><th>Situação</th></tr></thead><tbody>{rows.map(p=><tr key={p.seriesId||p.id}><td><button className="text-button lead-name" onClick={()=>open(p.id)}>{p.title}</button></td><td>{data.leads.find(l=>l.id===p.leadId)?.name}</td><td><Tag tone="blue">v{p.version} · Atual</Tag></td><td>{p.setup===undefined?'Restrito':money(p.setup)}</td><td>{p.monthly===undefined?'Restrito':money(p.monthly)}</td><td>{dateLabel(p.validity)}</td><td><Tag tone={p.status==='Aceita'?'green':p.status==='Recusada'?'rose':'neutral'}>{p.status}</Tag></td></tr>)}</tbody></table>:<Empty title="Nenhuma proposta encontrada" detail="Cadastre uma proposta ou ajuste os filtros."/>}</div>
+ <div className="card table-wrap">{rows.length?<table><thead><tr><th>Proposta</th><th>Estabelecimento</th><th>Versão atual</th><th>Implantação</th><th>Mensalidade</th><th>Validade</th><th>Situação</th></tr></thead><tbody>{rows.map(p=><tr key={p.seriesId||p.id}><td><button className="text-button lead-name" onClick={()=>open(p.id)}>{p.title}</button></td><td>{data.leads.find(l=>l.id===p.leadId)?.name}</td><td><Tag tone="blue">v{p.version} · Atual</Tag></td><td>{p.setup===undefined?'Restrito':money(p.setup,currencyOf(p.currency))}</td><td>{p.monthly===undefined?'Restrito':money(p.monthly,currencyOf(p.currency))}</td><td>{dateLabel(p.validity)}</td><td><Tag tone={p.status==='Aceita'?'green':p.status==='Recusada'?'rose':'neutral'}>{p.status}</Tag></td></tr>)}</tbody></table>:<Empty title="Nenhuma proposta encontrada" detail="Cadastre uma proposta ou ajuste os filtros."/>}</div>
  </Page>
 }
 
 export function ProposalEditor({data,item,leadId='',meetingId='',save,close,open,project,projectExists,readOnly=false,financial=true,canSetPrices=financial,canAccept=true,catalog,channel,notice}:{notice?:ReactNode;channel?:{value:string;onChange:(v:string)=>void};catalog?:Solution[];data:Data;item?:Proposal;leadId?:string;meetingId?:string;save:(p:Proposal,decision?:ProposalDecision)=>boolean|Promise<boolean>;close:()=>void;open:(id:string)=>void;project?:(p:Proposal)=>void;projectExists?:(id:string)=>boolean;readOnly?:boolean;financial?:boolean;canSetPrices?:boolean;canAccept?:boolean}){
- const [p,set]=useState<Proposal>(item??{id:'',leadId,meetingId,title:'',services:[],scope:'',setup:0,monthly:0,terms:'',validity:day(14),version:1,status:'Rascunho'})
+ const suggest=(id:string)=>suggestedCurrency(data.leads.find(l=>l.id===id)?.commercial?.country)
+ const [p,set]=useState<Proposal>(item??{id:'',leadId,meetingId,title:'',services:[],scope:'',setup:0,monthly:0,currency:suggest(leadId),terms:'',validity:day(14),version:1,status:'Rascunho'})
+ const [currencyChosen,setCurrencyChosen]=useState(!!item)
+ const currency=currencyOf(p.currency)
  const [amount,setAmount]=useState(String(p.setup??0))
  const [monthly,setMonthly]=useState(String(p.monthly??0))
  const [revision,setRevision]=useState(false)
@@ -58,7 +61,7 @@ export function ProposalEditor({data,item,leadId='',meetingId='',save,close,open
  }
  const controls=<ProposalSteps steps={[
   {id:'scope',title:'Serviços e escopo',content:<>
-   <div className="fields"><label className="field"><span>Estabelecimento *</span><select value={p.leadId} required disabled={!!item} onChange={e=>set({...p,leadId:e.target.value,meetingId:''})}><option value="">Selecionar</option>{data.leads.map(l=><option value={l.id} key={l.id}>{l.name}</option>)}</select></label>
+   <div className="fields"><label className="field"><span>Estabelecimento *</span><select value={p.leadId} required disabled={!!item} onChange={e=>set({...p,leadId:e.target.value,meetingId:'',...(currencyChosen?{}:{currency:suggest(e.target.value)})})}><option value="">Selecionar</option>{data.leads.map(l=><option value={l.id} key={l.id}>{l.name}</option>)}</select></label>
    <label className="field"><span>Diagnóstico de reunião</span><select value={p.meetingId??''} onChange={e=>setField('meetingId',e.target.value)}><option value="">Sem diagnóstico vinculado</option>{meetings.map(m=><option key={m.id} value={m.id}>{dateLabel(m.date)} · {m.summary.slice(0,65)}</option>)}</select></label>
    <Field label="Título" required value={p.title} on={v=>setField('title',v)}/></div>
    {meeting&&<div className="callout"><div><b>Diagnóstico interno · {dateLabel(meeting.date)}</b><p>{meeting.summary}</p></div></div>}
@@ -68,13 +71,13 @@ export function ProposalEditor({data,item,leadId='',meetingId='',save,close,open
   </>},
   {id:'values',title:'Valores e condições',content:<>
    <Field label="Validade" required type="date" value={p.validity} on={v=>setField('validity',v)}/>
-   {canSetPrices?<><div className="fields"><Field label="Implantação (R$)" required type="number" min={0} step="0.01" value={amount} on={setAmount}/><Field label="Mensalidade (R$)" required type="number" min={0} step="0.01" value={monthly} on={setMonthly}/></div><Field label="Condições, limites e dependências" type="area" value={p.terms} on={v=>setField('terms',v)}/></>:<p className="muted">A definição de preços e condições é reservada à Administração. Seu escopo será salvo preservando os valores vigentes no servidor.</p>}
-   {!canSetPrices&&financial&&item&&<dl className="record-summary"><div><dt>Implantação registrada</dt><dd>{p.setup===undefined?'Não definida':money(p.setup)}</dd></div><div><dt>Mensalidade registrada</dt><dd>{p.monthly===undefined?'Não definida':money(p.monthly)}</dd></div></dl>}
+   {canSetPrices?<><label className="field"><span>Moeda *</span><select value={currency} required onChange={e=>{setCurrencyChosen(true);set({...p,currency:e.target.value as Currency})}}>{currencies.map(c=><option key={c} value={c}>{currencyNames[c]}</option>)}</select>{!currencyChosen&&currency==='ARS'&&<small className="muted">Sugerido porque o estabelecimento fica na Argentina. Também é possível cobrar em reais.</small>}</label><div className="fields"><Field label={'Implantação ('+currencySymbol(currency)+')'} required type="number" min={0} step="0.01" value={amount} on={setAmount}/><Field label={'Mensalidade ('+currencySymbol(currency)+')'} required type="number" min={0} step="0.01" value={monthly} on={setMonthly}/></div><Field label="Condições, limites e dependências" type="area" value={p.terms} on={v=>setField('terms',v)}/></>:<p className="muted">A definição de preços e condições é reservada à Administração. Seu escopo será salvo preservando os valores vigentes no servidor.</p>}
+   {!canSetPrices&&financial&&item&&<dl className="record-summary"><div><dt>Implantação registrada</dt><dd>{p.setup===undefined?'Não definida':money(p.setup,currency)}</dd></div><div><dt>Mensalidade registrada</dt><dd>{p.monthly===undefined?'Não definida':money(p.monthly,currency)}</dd></div></dl>}
   </>},
   {id:'review',title:'Revisão e encaminhamento',content:<>
    <p><b>{p.title||'Título pendente'}</b> · {lead?.name||'Estabelecimento pendente'} · {revision?'Nova versão':item?'Versão '+item.version:'Rascunho inicial'}</p>
    <p>Validade: {dateLabel(p.validity)}</p><p>{p.services.join(' · ')||'Nenhum serviço selecionado'}</p><p className="details-line">{p.scope||'Escopo pendente'}</p>
-   {financial&&<p>Implantação: {money(Number(amount))} · Mensalidade: {money(Number(monthly))}</p>}
+   {financial&&<p>Implantação: {money(Number(amount),currency)} · Mensalidade: {money(Number(monthly),currency)}</p>}
    {financial&&p.terms&&<p className="details-line">{p.terms}</p>}
    <p className="muted">Salve o rascunho para registrar esta versão. O envio exige data e contexto; o aceite exige confirmação administrativa explícita e continua separado da abertura do projeto.</p>
   </>},
@@ -85,7 +88,7 @@ export function ProposalEditor({data,item,leadId='',meetingId='',save,close,open
  <div className="actions"><Tag>{item?.status}</Tag><Tag>v{item?.version}</Tag>{item?.sentAt&&<Tag>Envio registrado em {dateLabel(item.sentAt)}</Tag>}</div>
  <p className="muted">{lead?.name} · Validade {dateLabel(p.validity)}</p>
  {meeting&&<div className="callout"><div><b>Diagnóstico vinculado · {dateLabel(meeting.date)}</b><p>{meeting.summary}</p></div></div>}
- {financial&&<div className="lead-summary"><div><span>Implantação</span><b>{p.setup===undefined?'Restrito':money(p.setup)}</b></div><div><span>Mensalidade</span><b>{p.monthly===undefined?'Restrito':money(p.monthly)}</b></div></div>}
+ {financial&&<div className="lead-summary"><div><span>Implantação</span><b>{p.setup===undefined?'Restrito':money(p.setup,currencyOf(p.currency))}</b></div><div><span>Mensalidade</span><b>{p.monthly===undefined?'Restrito':money(p.monthly,currencyOf(p.currency))}</b></div></div>}
  <h3>Escopo</h3><p className="details-line">{p.scope}</p>{p.services.length>0&&<p>{p.services.join(' · ')}</p>}{financial&&p.terms&&<p className="details-line">{p.terms}</p>}
  {project&&item?.status==='Aceita'&&(lead?.stage==='Ganho'||hasProject)&&<div><button className="button primary" onClick={()=>project(item)}>{hasProject?'Abrir projeto vinculado':'Abrir projeto a partir do aceite'}</button></div>}
  {!readOnly&&latest&&(item?.status!=='Aceita'||!!channel)&&<div><button className="button" onClick={()=>{setError('');setRevision(true)}}>Criar nova versão</button></div>}

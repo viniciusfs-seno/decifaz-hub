@@ -1,7 +1,7 @@
 import {WorkflowForm} from './workflow-form'
 import {useEffect,useId,useRef,useState} from 'react'
 import type {SupabaseClient} from '@supabase/supabase-js'
-import {money,dateLabel} from './domain'
+import {dateLabel} from './domain'
 import {Disclosure,RecordSummary,DraftRecovery} from './portal-patterns'
 import {Empty} from './ui'
 import {memberOwner,type WorkspacePerson} from './workspace-people'
@@ -9,7 +9,7 @@ import {useViewState} from './view-state'
 import {FinancialRows} from './financial-week-rows'
 import {FinancialSnapshot} from './financial-snapshot'
 import {FinancialPaymentTrace} from './financial-payment-trace'
-import {financialLabels as labels,type FinancialReport,type FinancialClosure,type FinancialItem} from './financial-week-types'
+import {financialTotal,financialLabels as labels,type FinancialReport,type FinancialClosure,type FinancialItem} from './financial-week-types'
 
 export function FinancialWeek({client,workspace,week,revision,people,open,saved}:{client:SupabaseClient;workspace:string;week:string;revision:number;people:WorkspacePerson[];open:(kind:string,id:string,date:string)=>void;saved:()=>void}){
  const notesId=useId(),ownerFieldId=useId()
@@ -34,8 +34,8 @@ export function FinancialWeek({client,workspace,week,revision,people,open,saved}
   {(error||loadError)&&<p role="alert">{error||loadError}</p>}{notice&&<p role="status">{notice}</p>}
   {loading?<p role="status">Carregando revisão financeira…</p>:report&&<>
    <h3>Posição atual</h3><p>Semana de {dateLabel(report.week_start)} a {dateLabel(report.week_end)} · Fortaleza. Previsões pelo vencimento; recebimentos e pagamentos pela data efetiva. Cancelamentos e suspensões não entram; recebimentos estornados são excluídos.</p>
-   <RecordSummary items={['forecast','received','expenses','paid'].map(k=>({label:labels[k],value:money(Number(report.totals[k]))}))}/>
-   <h3>Prioridades atuais · {dateLabel(report.as_of)}</h3><RecordSummary items={['overdue','overdue_income','next_seven','next_thirty'].map(k=>({label:labels[k],value:money(Number(report.totals[k]))}))}/>
+   <RecordSummary items={['forecast','received','expenses','paid'].map(k=>({label:labels[k],value:financialTotal(report,k)}))}/>
+   <h3>Prioridades atuais · {dateLabel(report.as_of)}</h3><RecordSummary items={['overdue','overdue_income','next_seven','next_thirty'].map(k=>({label:labels[k],value:financialTotal(report,k)}))}/>
    <p className="view-hint">A posição de pendências é atual, mesmo ao selecionar uma semana anterior. Próximos 30 dias incluem os próximos 7. Contratos vinculados dão contexto, sem gerar uma segunda cobrança. Registros avulsos antigos podem não ter responsável. Cada cadastro de despesa deve representar uma única obrigação; não há conciliação automática de cadastros duplicados.</p>
    <h3>Origens para conferir e agir</h3>{report.items.length?<FinancialRows items={report.items} people={people} actions={i=><><button type="button" className="button compact" onClick={()=>open(i.kind,i.origin,i.paid_on??i.due_on)}>{i.kind==='bill'&&i.status==='Prevista'?'Conferir e dar baixa':'Abrir origem'}</button>{(i.kind==='receipt'||i.paid_on)&&<button type="button" className="button compact" onClick={()=>setTrace(i)}>Rastrear baixa</button>}</>}/>:<Empty title="Nenhum lançamento neste recorte" detail="Cadastre as obrigações ou previsões nas origens; esta revisão não duplica cadastros."/>}
    <div className="actions"><button type="button" className="button" disabled={!offset} onClick={()=>setOffset(Math.max(0,offset-100))}>Página anterior da revisão</button><span>{Math.min(offset+1,report.count)}–{Math.min(offset+100,report.count)} de {report.count} origens · totais do recorte completo</span><button type="button" className="button" disabled={offset+100>=report.count} onClick={()=>setOffset(offset+100)}>Próxima página da revisão</button></div>

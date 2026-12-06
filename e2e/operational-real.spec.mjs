@@ -1,4 +1,4 @@
-import {openDisclosure,recordTab} from './helpers/portal-ui.mjs'
+import {openDisclosure} from './helpers/portal-ui.mjs'
 import {test,expect} from '@playwright/test'
 import {operationalFixture,checked} from './helpers/operational-fixture.mjs'
 import {mkdir} from 'node:fs/promises'

@@ -1,0 +1,10 @@
+{
+  "source": "https://servicodados.ibge.gov.br/api/v3/malhas/paises/BR/metadados?intrarregiao=municipio",
+  "count": 5570,
+  "missing": [
+    "5101837"
+  ],
+  "retrievedAt": "2026-12-05T23:08:09.146Z",
+  "sha256": "186288b72afc10650bdf787e5f7fa5496510bef2cbf7ddf574ff519565fa2450",
+  "usage": "Centroide de cada município brasileiro pelo código IBGE; não contém dados de empresas."
+}

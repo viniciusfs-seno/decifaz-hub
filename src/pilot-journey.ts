@@ -63,8 +63,8 @@ export async function loadProposals(client:SupabaseClient, workspace:string, ser
 }
 
 export function saveProposal(client:SupabaseClient, workspace:string, proposal:Proposal, decision?:{status:string;date:string;note:string}, financial=true) {
- const {id,leadId,seriesId,version,meetingId,title,scope,validity,setup,monthly,services,terms}=proposal
+ const {id,leadId,seriesId,version,meetingId,title,scope,validity,setup,monthly,currency,services,terms}=proposal
  return client.rpc('hub_save_proposal',{w:workspace,l:leadId,p:id,s:seriesId??id,v:version,m:meetingId||null,
-  body:decision?null:{title,scope,validity,services,...(financial?{setup,monthly,terms}:{})},decision:decision?.status??null,
+  body:decision?null:{title,scope,validity,services,...(financial?{setup,monthly,terms,currency:currency??'BRL'}:{})},decision:decision?.status??null,
   occurred:decision?.date??null,evidence:decision?.note??null})
 }

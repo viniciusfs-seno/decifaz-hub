@@ -1,4 +1,4 @@
-import {openDisclosure,recordTab} from './helpers/portal-ui.mjs'
+import {recordTab} from './helpers/portal-ui.mjs'
 import {test,expect} from '@playwright/test'
 import {randomUUID} from 'node:crypto'
 import {operationalFixture,checked} from './helpers/operational-fixture.mjs'

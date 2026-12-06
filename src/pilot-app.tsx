@@ -11,7 +11,6 @@ import {CommercialMetrics,CommercialPulse} from './commercial-metrics'
 import {TriageHistory} from './triage-history'
 import {verificationOptions,useCommercialClassifications} from './commercial-classifications'
 import {ClassificationMaintenance} from './classification-maintenance'
-import {WorkflowForm} from './workflow-form'
 import {FinancialWeek} from './financial-week'
 import {useWorkspacePeople,memberOwner} from './workspace-people'
 import {GlobalSearch,type SearchRecord} from './global-search'
@@ -42,13 +41,14 @@ import {Team} from './team'
 import {InviteInbox} from './invites'
 import {CommercialCenter} from './commercial-center'
 import {OperationalDashboard} from './operational-dashboard'
+import {ProjectsMap} from './projects-map'
 import {OperationalAgenda} from './operational-agenda'
 import {OperationalReview} from './operational-review'
 import {businessDay,workEntries,type SharedActivity,type WorkEntry,type WorkFilter} from './shared-operational'
-import {useEffect,useRef,useState,type FormEvent} from 'react'
+import {useEffect,useRef,useState} from 'react'
 import {createClient} from '@supabase/supabase-js'
 import {BookOpen, CalendarDays, ChevronDown, ClipboardList, FileCheck2, FolderKanban, LayoutDashboard, ListTodo, Menu, Moon, Sun, Users, Wallet} from 'lucide-react'
-import {dateLabel,day,money,norm,stages,type Data,type Meeting,type Proposal} from './domain'
+import {dateLabel,norm,type Data,type Meeting,type Proposal} from './domain'
 import {MeetingEditor,TriageEditor} from './commercial'
 import {ProposalEditor,Proposals} from './proposals'
 import {loadFinance,SharedFinance} from './pilot-finance'
@@ -172,9 +172,6 @@ function SharedCrm({openProfile,userId:currentUser}:{openProfile?:()=>void;userI
  const [draft,setDraft]=useState(empty)
  const [interactions,setInteractions]=useState<Interaction[]>([])
  const [tasks,setTasks]=useState<Task[]>([])
- const [note,setNote]=useState('')
- const [task,setTask]=useState('')
- const [due,setDue]=useState('')
  const [error,setError]=useState('')
  const [busy,setBusy]=useState(false)
  const [ready,setReady]=useState(false)
@@ -286,9 +283,6 @@ function SharedCrm({openProfile,userId:currentUser}:{openProfile?:()=>void;userI
   setSelected(lead?.id??'')
   setDraft(lead?{name:lead.name,segment:lead.segment,city:lead.city,notes:lead.notes}:empty)
   if(lead?.id!==selected)setLoadedLead('')
-  setNote('')
-  setTask('')
-  setDue('')
  }
  async function write(operation:()=>PromiseLike<{error:unknown;data:unknown}>,success?:()=>void){
   setBusy(true)
@@ -398,7 +392,7 @@ function SharedCrm({openProfile,userId:currentUser}:{openProfile?:()=>void;userI
    {searchOpen&&<GlobalSearch key={workspace+JSON.stringify(role)} client={client!} workspace={workspace} close={closeSearch} open={openSearchRecord}/>}
    {page==='equipe'&&(administrator?<Team key={workspace} client={client!} workspace={workspace} onSaved={refreshMemberships} sendInviteLink={sendInviteLink}/>:<p role="alert">Seu papel não permite gerir a equipe deste espaço.</p>)}
 
-   {page==='dashboard'&&<OperationalDashboard key={workspace} opportunities={journeyEnabled?<OpportunityDashboard client={client!} workspace={workspace} revision={revision} open={()=>go('triagem')}/>:undefined} attention={<>{!journeyEnabled&&<CommercialPulse client={client!} workspace={workspace} revision={revision} month={reportMonth} open={()=>go('indicadores')}/>}<DueDashboard key={workspace+String(can(role,'finance'))} client={client!} workspace={workspace} revision={revision} open={()=>go('vencimentos')}/><RegistryAlerts client={client!} workspace={workspace} revision={revision} openContract={id=>{setContractId(id);go('contratos')}}/>{can(role,'finance')&&<InternalAlerts people={people} loading={internal.loading} plans={internal.data.plans} bills={internal.data.bills} open={id=>{setBillId(id);go('obrigacoes')}}/>}</>} data={commercialData} entries={entries} projects={projects} errors={moduleErrors} finance={finance} financial={can(role,'finance')} month={reportMonth} setMonth={setReportMonth} openLead={openLead} openProject={openProject} openEntry={openEntry} openAgenda={openAgenda} openFinance={()=>go('financeiro')} addLead={()=>{setReturnPage('dashboard');go('crm');select()}}/>}
+   {page==='dashboard'&&<OperationalDashboard key={workspace} opportunities={journeyEnabled?<OpportunityDashboard client={client!} workspace={workspace} revision={revision} open={()=>go('triagem')}/>:undefined} attention={<>{!journeyEnabled&&<CommercialPulse client={client!} workspace={workspace} revision={revision} month={reportMonth} open={()=>go('indicadores')}/>}<DueDashboard key={workspace+String(can(role,'finance'))} client={client!} workspace={workspace} revision={revision} open={()=>go('vencimentos')}/><RegistryAlerts client={client!} workspace={workspace} revision={revision} openContract={id=>{setContractId(id);go('contratos')}}/>{can(role,'finance')&&<InternalAlerts people={people} loading={internal.loading} plans={internal.data.plans} bills={internal.data.bills} open={id=>{setBillId(id);go('obrigacoes')}}/>}</>} map={<ProjectsMap projects={projects} leads={commercialData.leads} open={openProject}/>} data={commercialData} entries={entries} projects={projects} errors={moduleErrors} finance={finance} financial={can(role,'finance')} month={reportMonth} setMonth={setReportMonth} openLead={openLead} openProject={openProject} openEntry={openEntry} openAgenda={openAgenda} openFinance={()=>go('financeiro')} addLead={()=>{setReturnPage('dashboard');go('crm');select()}}/>}
    {can(role,'finance')&&internal.error&&<p role="alert">{internal.error}</p>}
    {dueReturn&&['contratos','obrigacoes','financeiro'].includes(page)&&<button className="button" onClick={()=>{setDueReturn(false);go('vencimentos')}}>← Voltar à Central de vencimentos</button>}
    {page==='vencimentos'&&<DueCenter key={workspace+String(can(role,'finance'))+currentUser} client={client!} workspace={workspace} userId={currentUser} people={people} projects={projects} contracts={contractRows} revision={revision} open={openDue} processing={administrator?<NoticeProcessing key={workspace} client={client!} workspace={workspace} people={people}/>:undefined}/>}

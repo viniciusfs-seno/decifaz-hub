@@ -218,7 +218,6 @@ test('HTTPS externo: jornada comercial completa persistida até fechamento',asyn
  await expect(page.getByRole('dialog').getByRole('button',{name:'Salvar projeto',exact:true})).toBeVisible()
  await openDisclosure(page,'Escopo e condições aprovadas');await expect(page.getByRole('dialog').getByRole('paragraph').filter({hasText:/Ajustes versão 2/})).toBeVisible()
  const saved=await checked(second.client.from('hub_projects').select('proposal_id,lead_id').eq('workspace_id',workspace).eq('proposal_id',versions[1].id).single())
- const proposal=saved.proposal_id
  const lead=await checked(second.client.from('hub_leads').select('stage').eq('workspace_id',workspace).eq('id',saved.lead_id).single())
  expect(lead.stage).toBe('Ganho')
  await recordTab(page,'Atividades e suporte');await page.getByLabel('Título do chamado').fill('Ajuste E2E')
