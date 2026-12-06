@@ -1,6 +1,6 @@
 import {copySupabaseConfig,upgradeCommandError} from './upgrade-config.mjs'
 import {spawnSync} from 'node:child_process'
-import {mkdirSync,readFileSync,readdirSync,copyFileSync,writeFileSync} from 'node:fs'
+import {mkdirSync,readdirSync,copyFileSync,writeFileSync} from 'node:fs'
 import {resolve,join} from 'node:path'
 import {randomUUID} from 'node:crypto'
 import {createServer} from 'vite'

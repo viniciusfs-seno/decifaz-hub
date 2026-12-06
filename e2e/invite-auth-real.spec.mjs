@@ -10,7 +10,7 @@ test('Auth sem registro público: convite prepara senha, recuperação preserva 
  test.skip(process.env.HUB_REAL_E2E!=='1','Auth e correio locais apenas')
  test.setTimeout(90000)
  const auth=await passwordAuth(),f=await operationalFixture(),contexts=[],users=[]
- const key=process.env.VITE_SUPABASE_PUBLISHABLE_KEY,mailbox='http://127.0.0.1:54324'
+ const mailbox='http://127.0.0.1:54324'
  // GoTrue alone has no /auth/v1 routing, so admin API uses a tiny URL-normalizing fetch.
  const service=createClient('http://127.0.0.1:54321',process.env.HUB_TEST_ADMIN_KEY,{auth:{persistSession:false,autoRefreshToken:false},global:{fetch:(url,options)=>{if(!String(url).includes('/auth/v1'))return fetch(url,options);const headers=new Headers(options?.headers);headers.set('Authorization','Bearer '+auth.adminToken);return fetch(String(url).replace('http://127.0.0.1:54321/auth/v1',auth.endpoint),{...options,headers})}}})
  async function message(email){

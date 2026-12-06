@@ -1,0 +1,14 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["react", "typescript", "import"],
+  "categories": {"correctness": "error"},
+  "rules": {
+    "no-unused-vars": ["error", {"ignoreRestSiblings": true}],
+    "react-hooks/rules-of-hooks": "error",
+    "react-hooks/exhaustive-deps": "warn",
+    "react/set-state-in-effect": "warn",
+    "react/refs": "warn",
+    "react/purity": "warn"
+  },
+  "ignorePatterns": ["dist", ".validation", "playwright-report", "test-results", "public"]
+}
