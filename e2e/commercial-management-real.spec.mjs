@@ -50,7 +50,7 @@ test('Comercial e Gerencial: catálogo → triagem → reunião → proposta ver
  await page.getByLabel('Nome da empresa',{exact:true}).fill('Cliente fictício')
  await page.getByLabel('Segmento',{exact:true}).selectOption('professional');await page.getByRole('button',{name:'Localização',exact:true}).click()
  await page.getByLabel('Cidade',{exact:true}).fill('Aracaju')
- await page.getByRole('button',{name:'Salvar estabelecimento'}).click()
+ await page.getByRole('button',{name:'Salvar lead'}).click()
  const quote=page.getByRole('dialog')
  await page.getByRole('button',{name:'Iniciar triagem',exact:true}).click()
  await quote.getByRole('button',{name:/Diagnóstico preliminar/}).click()

@@ -56,7 +56,7 @@ test('Sede internacional: busca, CSV, API, mudança de país e entrada manual',a
   await page.getByLabel('Estado, província ou região',{exact:true}).fill('Lisboa')
   await page.getByLabel('Cidade',{exact:true}).fill('Lisboa')
   await page.getByLabel('Código postal',{exact:true}).fill('1234-567')
-  await page.getByRole('button',{name:'Salvar estabelecimento',exact:true}).click()
+  await page.getByRole('button',{name:'Salvar lead',exact:true}).click()
   await expect(page.locator('.lead-details').getByText('Ficha salva.',{exact:true})).toBeVisible()
   const latest=await checked(f.owner.client.from('hub_leads').select('profile,revision').eq('id',row.id).single())
   expect(latest.profile).toMatchObject({country:'PT',postal_code:'1234-567',address_region:'Lisboa',uf:'',municipality_id:''})
@@ -78,7 +78,7 @@ test('Cadastro: CEP opcional, resposta atrasada, edição preservada, telefone, 
   await page.getByLabel('CEP',{exact:true}).fill('00000000');await requested;await page.getByLabel('Logradouro',{exact:true}).fill('Rua digitada durante a consulta');release();await expect(page.getByRole('status').filter({hasText:'Preenchido pelo CEP: UF.'})).toBeVisible();await expect(page.getByText('Município IBGE 2304400',{exact:true})).toBeVisible();await page.getByRole('list',{name:'Sugestões de localização'}).getByRole('button').first().click();await expect(page.getByRole('status').filter({hasText:/Sugestões aplicadas|campos preenchidos foram preservados/})).toBeVisible();await expect(page.getByLabel('Logradouro',{exact:true})).toHaveValue('Rua digitada durante a consulta')
   await page.route('https://viacep.com.br/**',route=>route.abort());await page.getByLabel('CEP',{exact:true}).fill('00000001');await expect(page.getByRole('status').filter({hasText:'CEP indisponível'})).toBeVisible()
   await page.getByRole('button',{name:'Canais e contato',exact:true}).click();await page.getByLabel('WhatsApp',{exact:true}).fill('+44 20 7946 0000');await page.getByLabel('Tratamento do telefone').selectOption('international')
-  await page.getByRole('button',{name:'Salvar estabelecimento',exact:true}).click();await expect(page.locator('.lead-details').getByText('Ficha salva.',{exact:true})).toBeVisible();const row=await checked(f.owner.client.from('hub_leads').select('profile').eq('id',f.prospect).single());expect(row.profile.street).toBe('Rua digitada durante a consulta');expect(row.profile.phone_normalized).toBe('+442079460000');expect(row.profile.segment_id).toBe('food')
+  await page.getByRole('button',{name:'Salvar lead',exact:true}).click();await expect(page.locator('.lead-details').getByText('Ficha salva.',{exact:true})).toBeVisible();const row=await checked(f.owner.client.from('hub_leads').select('profile').eq('id',f.prospect).single());expect(row.profile.street).toBe('Rua digitada durante a consulta');expect(row.profile.phone_normalized).toBe('+442079460000');expect(row.profile.segment_id).toBe('food')
   fs.mkdirSync('.validation/commercial-registration',{recursive:true});for(const [width,theme]of [[1440,'light'],[390,'dark']]){await page.setViewportSize({width,height:900});await page.evaluate(t=>document.documentElement.dataset.theme=t,theme);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);await page.screenshot({path:'.validation/commercial-registration/ficha-'+width+'-'+theme+'.png',fullPage:true})}
  }finally{await f.cleanup()}
 })
