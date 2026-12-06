@@ -4,9 +4,8 @@ import type {SupabaseClient} from '@supabase/supabase-js'
 import {useViewState} from './view-state'
 import {useSessionDraft} from './session-drafts'
 import {opportunityRequest,opportunityStages,opportunityStatuses,closedOpportunity,stoppedOpportunity,type Opportunity,type OpportunityDetail,type OpportunityEvent} from './opportunity-data'
-import {fullLead,fullTriage,loadMeetings,loadProposals} from './pilot-journey'
+import {fullLead,loadMeetings,loadProposals} from './pilot-journey'
 import {currencyOf,emptyTriage,dateLabel,day,money,type Data,type Meeting,type Proposal,type Triage} from './domain'
-import {allRows} from './load-all'
 import {WorkflowForm} from './workflow-form'
 import {DraftRecovery,SecondaryFields,RecordTabs} from './portal-patterns'
 import {TriageEditor,MeetingEditor} from './commercial'
@@ -25,7 +24,6 @@ type Props={client:SupabaseClient;workspace:string;revision:number;people:Worksp
 export function OpportunityDesk(props:Props){
  const {client,workspace,revision,people,catalog}=props
  const [view,setView]=useViewState('opportunity-desk',{q:'',stage:'',status:'',owner:'',skip:0,selected:'',kanban:false}),[page,setPage]=useState<{total:number;rows:Opportunity[]}>(),[detail,setDetail]=useState<OpportunityDetail>(),[message,setMessage]=useState(''),[loading,setLoading]=useState(false),[retry,setRetry]=useState(0),[create,setCreate]=useState<{company?:string;previous?:string}>(),[overview,setOverview]=useState<{companies:number;opportunities:number;active:number;legacy:number;pending:number;overdue:number}>()
- const opener=useRef<HTMLElement|null>(null)
  useEffect(()=>{let current=true;setMessage('');setLoading(true);const timer=setTimeout(()=>{void client.rpc('hub_opportunities_page',{w:workspace,q:view.q,stage_filter:view.stage,status_filter:view.status,owner_filter:view.owner||null,skip:view.skip}).then(r=>{if(!current)return;setLoading(false);if(r.error||!r.data||!Array.isArray(r.data.rows)){setMessage('Não foi possível carregar a jornada. Tente novamente.');return}setPage(r.data)});void client.rpc('hub_opportunity_overview',{w:workspace}).then(r=>{if(current&&!r.error&&typeof r.data?.opportunities==='number')setOverview(r.data)})},150);return()=>{current=false;clearTimeout(timer)}},[client,workspace,view.q,view.stage,view.status,view.owner,view.skip,revision,retry])
  useEffect(()=>{let current=true;setDetail(previous=>previous?.opportunity.id===view.selected?previous:undefined);if(!view.selected)return;void client.rpc('hub_opportunity_detail',{w:workspace,o:view.selected}).then(r=>{if(!current)return;if(r.error)setMessage('Não foi possível abrir a oportunidade. Verifique seu acesso e tente novamente.');else setDetail(r.data)});return()=>{current=false}},[client,workspace,view.selected,revision,retry])
  function open(id:string){setView({...view,selected:id});setMessage('')}

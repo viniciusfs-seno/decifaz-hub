@@ -1,34 +1,9 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
-    { "source": "/assistir", "destination": "/index.html" }
-  ],
-  "git": {
-    "deploymentEnabled": {
-      "feat/papeis-recorte-mensal": false,
-      "feat/administracao-equipe": false,
-      "feat/historico-papeis": false,
-      "feat/convites-equipe": false,
-      "feat/desativacao-integrantes": false,
-      "feat/hub-operacional": false,
-      "feat/catalogo-compartilhado": false,
-      "feat/reuniao-apresentacao": false,
-      "feat/indicadores-fechamento": false,
-      "feat/experiencia-portal": false,
-      "feat/ficha-compartilhada": false,
-      "feat/crm-paginado": false,
-      "feat/historico-indicadores": false,
-      "feat/contratos-rastreabilidade": false,
-      "feat/obrigacoes-decifaz": false,
-      "feat/reunioes-projetos": false,
-      "feat/hierarquia-experiencia": false,
-      "feat/central-prospeccao": false,
-      "feat/importacao-csv": false,
-      "feat/atividades-acompanhamentos": false,
-      "feat/fichas-propostas": false,
-      "feat/busca-global": false,
-      "feat/central-vencimentos": false,
-      "feat/avisos-agendados": false
+    {
+      "source": "/assistir",
+      "destination": "/index.html"
     }
-  }
+  ]
 }

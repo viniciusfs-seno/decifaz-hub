@@ -14,7 +14,7 @@ import {meetingLink} from './meeting-link'
 import {MeetingPresentation} from './meeting-presentation'
 import {useRef,useState,type ReactNode} from 'react'
 import {ArrowRight,ClipboardList,Columns3,LayoutList,Search} from 'lucide-react'
-import {active,activityTypes,channels,criteria,dateLabel,day,emptyLead,emptyTriage,grade,norm,overdue,pending,script,solutions,stages,uid,type Activity,type Data,type Lead,type Meeting,type Stage,type Triage} from './domain'
+import {active,activityTypes,criteria,dateLabel,day,emptyLead,emptyTriage,grade,norm,overdue,pending,script,solutions,stages,uid,type Activity,type Data,type Lead,type Meeting,type Stage,type Triage} from './domain'
 import {Choices,Dialog,Empty,Field,Form,Page,Priority,Tag} from './ui'
 
 export function CRM({data,open,add,triage,start,server}:{data:Data;open:(id:string)=>void;add:()=>void;triage?:boolean;start:(id:string)=>void;server?:{filter:CrmFilter;setFilter:(f:CrmFilter)=>void;total:number;busy:boolean;refreshing?:boolean;download:()=>void;people?:WorkspacePerson[]}}){

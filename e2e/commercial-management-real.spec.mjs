@@ -4,7 +4,7 @@ import {test,expect} from '@playwright/test'
 import {createClient} from '@supabase/supabase-js'
 import {randomUUID} from 'node:crypto'
 
-test('Comercial e Gerencial: catálogo → triagem → reunião → proposta versionada → aceite → projeto → indicadores → fechamento',async({page,browser})=>{
+test('Comercial e Gerencial: catálogo → triagem → reunião → proposta versionada → aceite → projeto → indicadores → fechamento',async({page})=>{
  test.skip(process.env.HUB_REAL_E2E!=='1','Requer a pilha local do Supabase.')
  const endpoint='http://127.0.0.1:54321'
  if(process.env.VITE_SUPABASE_URL!==endpoint)throw new Error('Use exclusivamente o Supabase local.')
@@ -28,7 +28,8 @@ test('Comercial e Gerencial: catálogo → triagem → reunião → proposta ver
   const {session}=await checked(client.auth.signInWithPassword({email,password}))
   return {client,session}
  }
- const first=await account(true),second=await account(true),outsider=await account(false)
+ const first=await account(true),second=await account(true)
+ await account(false)
  async function open(target,session){
   await target.addInitScript(value=>localStorage.setItem('sb-127-auth-token',JSON.stringify(value)),session)
   await target.goto('/')
@@ -129,7 +130,6 @@ test('Comercial e Gerencial: catálogo → triagem → reunião → proposta ver
  await expect(page.getByRole('dialog').getByRole('button',{name:'Salvar projeto',exact:true})).toBeVisible()
  await openDisclosure(page,'Escopo e condições aprovadas');await expect(page.getByRole('dialog').getByRole('paragraph').filter({hasText:/Ajustes versão 2/})).toBeVisible()
  const saved=await checked(second.client.from('hub_projects').select('proposal_id,lead_id').eq('workspace_id',workspace).single())
- const proposal=saved.proposal_id
  const lead=await checked(second.client.from('hub_leads').select('stage').eq('workspace_id',workspace).eq('id',saved.lead_id).single())
  expect(lead.stage).toBe('Ganho')
  await recordTab(page,'Atividades e suporte');await page.getByLabel('Título do chamado').fill('Ajuste E2E')
