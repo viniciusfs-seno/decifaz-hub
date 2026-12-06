@@ -2,7 +2,7 @@
 
 ## Branch e escopo
 
-- Parta da `main` atualizada. Para trabalho dependente, use a branch do PR anterior como base e indique a dependência na descrição. Depois do merge anterior, atualize a base e confira se o diff contém só o escopo deste PR.
+- Parta da `dev` atualizada e abra o PR contra a `dev`. A `dev` é onde as mudanças são testadas primeiro; quando estiverem aprovadas, um PR de `dev` para `main` as leva à produção. Para trabalho dependente, use a branch do PR anterior como base e indique a dependência na descrição. Depois do merge anterior, atualize a base e confira se o diff contém só o escopo deste PR.
 - Use branches como `feat/central-comercial`, `fix/preco-concorrente`, `test/permissoes` ou `docs/padrao-de-pr`.
 - Use títulos em português no formato `tipo(área): ação e resultado`, como `fix(propostas): preserva valores em edições concorrentes`. Mantenha um objetivo por PR.
 - Use rascunho enquanto houver bloqueios conhecidos. Indique na descrição o que falta para revisão.
