@@ -1,4 +1,5 @@
 import {operationalFixture} from './helpers/operational-fixture.mjs'
+import {chooseOption} from './helpers/choose-option.mjs'
 import {proposalStep} from './helpers/portal-ui.mjs'
 import {openDisclosure,recordTab} from './helpers/portal-ui.mjs'
 import {test,expect} from '@playwright/test'
@@ -38,7 +39,7 @@ test('membros compartilham chamados e lançamentos financeiros com isolamento',a
  await page.getByRole('button',{name:'Captação e CRM',exact:true}).click()
  await page.getByRole('button',{name:/Novo lead/}).click()
  await page.getByLabel('Nome da empresa',{exact:true}).fill('Cliente fictício')
- await page.getByLabel('Segmento',{exact:true}).selectOption('professional');await page.getByRole('button',{name:'Localização',exact:true}).click()
+ await chooseOption(page.getByLabel('Segmento',{exact:true}),'professional');await page.getByRole('button',{name:'Localização',exact:true}).click()
  await page.getByLabel('Cidade',{exact:true}).fill('Aracaju')
  await page.getByRole('button',{name:'Salvar lead'}).click()
  const quote=page.getByRole('dialog')
@@ -50,7 +51,7 @@ test('membros compartilham chamados e lançamentos financeiros com isolamento',a
  for(const [index,label] of criteria.entries())await quote.getByLabel(new RegExp(label)).selectOption(String([3,3,2,2,2,2,1][index]))
  await quote.getByRole('button',{name:/Encaminhamento/}).click()
  await quote.getByLabel('Abordagem sugerida').fill('Apresentar automação.')
- await quote.getByLabel('Responsável',{exact:true}).selectOption(first.session.user.id)
+ await chooseOption(quote.getByLabel('Responsável',{exact:true}),first.session.user.id)
  await quote.getByLabel('Próxima ação',{exact:true}).fill('Agendar diagnóstico')
  const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Fortaleza'}).format(new Date())
  await quote.getByLabel('Prazo',{exact:true}).fill(today)
