@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test'
+import {chooseOption} from './helpers/choose-option.mjs'
 import {operationalFixture,checked} from './helpers/operational-fixture.mjs'
 import {sql} from './helpers/local-db.mjs'
 test.use({actionTimeout:15000})
@@ -13,7 +14,7 @@ test('Ficha: campos antigos, duas sessões, conflito, celular, autorização e a
   await page.getByLabel('Responsável pelo estabelecimento',{exact:true}).fill('Pessoa fictícia')
   await page.getByLabel('Contato do responsável',{exact:true}).fill('contato@example.invalid')
   await page.getByLabel('WhatsApp',{exact:true}).fill('00000000000')
-  await page.getByLabel('Origem da oportunidade',{exact:true}).selectOption('other');await page.getByLabel('Especificar outra origem').fill('Indicação fictícia')
+  await chooseOption(page.getByLabel('Origem da oportunidade',{exact:true}),'other');await page.getByLabel('Especificar outra origem').fill('Indicação fictícia')
   await page.getByLabel('Necessidades identificadas',{exact:true}).fill('Organizar o atendimento')
   await page.getByRole('button',{name:'Salvar lead',exact:true}).click()
   await expect(page.getByText('Pessoa fictícia · contato@example.invalid',{exact:true})).toBeVisible()
@@ -62,7 +63,7 @@ test('Perfil comercial: rótulos por perfil, campos condicionais, CNPJ validado 
   await p.getByRole('button',{name:'Salvar lead',exact:true}).click();await expect(cnpj).toBeFocused();expect(await cnpj.evaluate(e=>e.validity.valid)).toBe(false)
   await cnpj.fill('12.abc.345/01de-35');await p.getByLabel('Razão social',{exact:true}).fill('Studio Aurora Ltda · fictício')
   await p.getByLabel('Contato do responsável',{exact:true}).fill('contato@example.invalid');await p.getByLabel('O responsável utiliza o mesmo contato').check();await expect(p.getByLabel('Contato do responsável',{exact:true})).toHaveCount(0)
-  await p.getByLabel('Tipo da próxima ação',{exact:true}).selectOption('other')
+  await chooseOption(p.getByLabel('Tipo da próxima ação',{exact:true}),'other')
   const due=p.getByLabel('Prazo',{exact:true}),reason=p.getByLabel('Motivo para ausência de prazo',{exact:true});await due.fill('2026-12-20');await expect(reason).toHaveCount(0);await due.fill('');await expect(reason).toBeVisible()
   await p.getByRole('button',{name:'Salvar lead',exact:true}).click();await expect(p.getByRole('textbox',{name:'Detalhes da próxima ação',exact:true})).toBeFocused()
   await p.getByRole('textbox',{name:'Detalhes da próxima ação',exact:true}).fill('Visitar o consultório fictício')
@@ -71,5 +72,37 @@ test('Perfil comercial: rótulos por perfil, campos condicionais, CNPJ validado 
   await p.getByRole('combobox',{name:'Formalização',exact:true}).selectOption('pf');await expect(cnpj).toHaveCount(0);await p.getByRole('button',{name:'Salvar lead',exact:true}).click();await expect(p.locator('.lead-details').getByText('Ficha salva.',{exact:true})).toBeVisible()
   const row=await checked(f.owner.client.from('hub_leads').select('profile').eq('workspace_id',f.workspace).eq('id',f.prospect).single())
   expect(row.profile).toMatchObject({client_kind:'professional',legal_form:'pf',cnpj:'12ABC34501DE35',legal_name:'Studio Aurora Ltda · fictício',professional_registry:'CRP 00/0000 · fictício',contact_same:'true',contactInfo:'contato@example.invalid',next_action_id:'other',next_details:'Visitar o consultório fictício'})
+ }finally{await c.close();await f.cleanup()}
+})
+
+test('Ficha: campo pesquisável único, Markdown seguro, texto sem rolagem interna e impressão limpa',async({browser})=>{
+ test.skip(process.env.HUB_REAL_E2E!=='1','Somente Supabase local.');test.setTimeout(90000)
+ const f=await operationalFixture(),c=await browser.newContext({viewport:{width:1280,height:900}})
+ try{
+  const p=await c.newPage();await p.addInitScript(s=>localStorage.setItem('sb-127-auth-token',JSON.stringify(s)),f.owner.session);await p.goto('/');await p.getByRole('heading',{name:'Fila de ações'}).waitFor()
+  await p.getByRole('navigation').getByRole('button',{name:'Captação e CRM',exact:true}).click();await p.getByRole('button',{name:'Studio Aurora · fictício',exact:true}).click();await p.locator('summary').filter({hasText:'Editar dados do estabelecimento'}).click()
+  // One field per classification, and no option repeats its group name.
+  await expect(p.getByLabel(/^Pesquisar/)).toHaveCount(0)
+  const segment=p.getByLabel('Segmento',{exact:true}),options=await segment.evaluate(el=>[...el.list.options].map(o=>o.value))
+  expect(options.filter(v=>v==='Alimentação')).toHaveLength(1);expect(new Set(options).size).toBe(options.length)
+  await segment.fill('Segmento inexistente');expect(await segment.evaluate(el=>el.validity.valid)).toBe(false)
+  await segment.fill('restaurantes');expect(await segment.evaluate(el=>el.validity.valid)).toBe(true)
+  await p.getByRole('button',{name:'Contexto comercial',exact:true}).click()
+  const needs=p.getByRole('textbox',{name:'Necessidades identificadas',exact:true}),text='**Dores:** fila no *almoço*\n<b>sem HTML</b>\n'+Array.from({length:25},(_,i)=>'- item '+(i+1)).join('\n')
+  await needs.fill(text)
+  expect(await needs.evaluate(el=>el.scrollHeight<=el.clientHeight+2)).toBe(true)
+  await p.getByText('Pré-visualizar formatação',{exact:true}).click();await expect(p.locator('.markdown-preview strong').first()).toHaveText('Dores:')
+  await p.getByRole('button',{name:'Salvar lead',exact:true}).click();await expect(p.locator('.lead-details').getByText('Ficha salva.',{exact:true})).toBeVisible()
+  const row=await checked(f.owner.client.from('hub_leads').select('segment,profile').eq('workspace_id',f.workspace).eq('id',f.prospect).single())
+  expect(row.profile.segment_id).toBe('restaurant');expect(row.profile.needs).toBe(text)
+  // The dossier renders the saved Markdown as text: bold without asterisks, pasted HTML stays literal.
+  const dossier=p.locator('section.card.panel').filter({has:p.getByRole('heading',{name:/^Jornada comercial/})})
+  await expect(dossier.locator('.markdown-text strong').first()).toHaveText('Dores:');await expect(dossier.getByText('<b>sem HTML</b>')).toBeVisible();await expect(dossier.locator('.markdown-text b')).toHaveCount(0)
+  // Printing shows only the ficha with the full text, and nothing of it stays in the page afterwards.
+  await expect(p.locator('.lead-print')).toHaveCount(0)
+  await p.evaluate(()=>dispatchEvent(new Event('beforeprint')));await p.emulateMedia({media:'print'})
+  const sheet=p.locator('.lead-print');await expect(sheet).toBeVisible();await expect(sheet.getByRole('heading',{name:'Studio Aurora · fictício'})).toBeVisible();await expect(sheet.getByText('item 25',{exact:true})).toBeVisible()
+  await expect(p.getByRole('button',{name:'Salvar lead',exact:true})).toBeHidden();await expect(sheet.locator('input,textarea,select,button')).toHaveCount(0)
+  await p.emulateMedia({media:'screen'});await p.evaluate(()=>dispatchEvent(new Event('afterprint')));await expect(p.locator('.lead-print')).toHaveCount(0)
  }finally{await c.close();await f.cleanup()}
 })

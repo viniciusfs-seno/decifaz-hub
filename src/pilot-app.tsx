@@ -1,4 +1,6 @@
 import {displayBusinessLocation} from './address-lookup'
+import {MarkdownText} from './markdown-text'
+import {LeadPrint} from './lead-print'
 import {OpportunityDashboard} from './opportunity-dashboard'
 import {AccountAccess} from './account-access'
 import {ProductTour} from './product-tour'
@@ -426,9 +428,10 @@ function SharedCrm({openProfile,userId:currentUser}:{openProfile?:()=>void;userI
     <section className="next-action-card" aria-label="Próxima ação do estabelecimento"><h3>Próxima ação</h3><strong>{lead.next||'Defina a próxima ação'}</strong><p>{memberOwner(lead.owner,people,currentLead?.profile.owner_id)||'Sem responsável'} · {lead.due?dateLabel(lead.due):'Sem prazo registrado'}</p><button className="button compact" disabled={busy||loadedLead!==selected} onClick={()=>document.querySelector<HTMLElement>('.contact-planner textarea')?.focus()}>{loadedLead!==selected?'Carregando abordagem…':'Registrar abordagem ou planejar contato'}</button></section>
     <div className="op-journey" aria-label="Etapas da jornada">{[['Cadastro',true],['Triagem',!!selectedTriage?.completed],['Reunião',meetings.some(m=>m.state==='Realizada')],['Proposta',proposals.some(p=>p.leadId===lead.id)],['Projeto',projects.some(p=>p.lead_id===lead.id)],['Pós-venda',allActivities.some(a=>a.lead_id===lead.id&&a.support)]].map(([label,done])=><span key={String(label)} data-done={done}>{done?'✓':'○'} {label}</span>)}</div>
     <dl className="lead-contact-summary"><div><dt>Contato no estabelecimento</dt><dd>{lead.contact||'Não informado'}{lead.contactInfo?' · '+lead.contactInfo:''}</dd></div><div><dt>Canais</dt><dd>{[lead.whatsapp,lead.instagram,lead.website,lead.other].filter(Boolean).join(' · ')||'Não informados'}</dd></div><div><dt>Localização</dt><dd>{displayBusinessLocation(lead.city,currentLead?.profile??{})}</dd></div><div><dt>Origem e verificação</dt><dd>{[lead.origin,currentLead?.profile.origin_other,verificationOptions.find(([key])=>key===currentLead?.profile.verification_code)?.[1]??lead.verification].filter(Boolean).join(' · ')||'Não informadas'}</dd></div></dl>
-    {lead.needs&&<p>{lead.needs}</p>}<p className="view-hint">Fluxo: pesquisa e cadastro → triagem → abordagem e sondagem → reunião e proposta → decisão e acompanhamento. As etapas do funil permanecem as mesmas.</p>
+    {lead.needs&&<MarkdownText text={lead.needs}/>}<p className="view-hint">Fluxo: pesquisa e cadastro → triagem → abordagem e sondagem → reunião e proposta → decisão e acompanhamento. As etapas do funil permanecem as mesmas.</p>
 
     <div className="actions">
+     {currentLead&&<><LeadPrint lead={currentLead}/><button className="button" onClick={()=>window.print()}>Imprimir ficha</button></>}
      <button className="button" disabled={busy||!can(role,'commercial',true)} onClick={()=>setEditor('triage')}>{selectedTriage?'Editar triagem':'Iniciar triagem'}</button>
      <button className="button" disabled={busy||!can(role,'commercial',true)||loadedLead!==selected} onClick={()=>{setMeeting(undefined);setEditor('meeting')}}>Registrar reunião</button>
      <button className="button" disabled={busy||!can(role,'commercial',true)} onClick={()=>setProposalModal({leadId:lead.id})}>Nova proposta</button>

@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test'
+import {chooseOption} from './helpers/choose-option.mjs'
 import {operationalFixture,checked} from './helpers/operational-fixture.mjs'
 import fs from 'node:fs'
 import {randomUUID} from 'node:crypto'
@@ -68,7 +69,7 @@ test('Cadastro: CEP opcional, resposta atrasada, edição preservada, telefone, 
  const f=await operationalFixture();test.setTimeout(90000)
  try{
   await page.addInitScript(s=>localStorage.setItem('sb-127-auth-token',JSON.stringify(s)),f.owner.session);await page.goto('/');await page.getByRole('navigation').getByRole('button',{name:'Captação e CRM',exact:true}).click();await page.getByRole('button',{name:'Studio Aurora · fictício',exact:true}).click();await page.getByText('Editar dados do estabelecimento',{exact:true}).click()
-  await expect(page.getByLabel('Nome da empresa',{exact:true})).toHaveValue('Studio Aurora · fictício');await page.getByLabel('Pesquisar segmento',{exact:true}).fill('Alimentação');await page.getByLabel('Segmento',{exact:true}).selectOption('food')
+  await expect(page.getByLabel('Nome da empresa',{exact:true})).toHaveValue('Studio Aurora · fictício');await chooseOption(page.getByLabel('Segmento',{exact:true}),'food')
   await page.getByRole('button',{name:'Localização',exact:true}).click()
   // Editing the street inside the typing delay must not cancel the scheduled CEP lookup.
   const pending=page.waitForRequest(r=>r.url().includes('viacep.com.br'),{timeout:3000});await page.route('https://viacep.com.br/**',route=>route.abort(),{times:1})
