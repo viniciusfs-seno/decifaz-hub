@@ -40,6 +40,7 @@ Contexto de produto e UI: [PRODUCT.md](PRODUCT.md), [DESIGN.md](DESIGN.md) e [re
 - [Ficha dedicada, rascunhos e propostas em etapas](docs/fichas-e-propostas.md), [ficha e auditoria](docs/ficha-compartilhada.md), [CRM paginado e exportação completa](docs/crm-paginado.md), [busca global autorizada e rotina dos sócios](docs/busca-global.md).
 - [Prospecção](docs/prospeccao.md), [importação CSV](docs/importacao-csv.md), [atividades e acompanhamentos](docs/atividades-acompanhamentos.md), [Hub Operacional](docs/operacional.md).
 - [Comercial e Gerencial](docs/comercial-gerencial.md), [fontes do histórico de indicadores](docs/historico-indicadores.md), [propostas e projetos](docs/propostas-e-projetos.md).
+- [Mapa dos projetos no Dashboard](docs/mapa-projetos.md): pino por cidade com projetos, sem endereço exato.
 - [Contratos e rastreabilidade](docs/contratos-rastreabilidade.md), [obrigações e assinaturas](docs/obrigacoes-decifaz.md), [reuniões de projeto](docs/reunioes-projetos.md).
 - [Hierarquia e componentes](docs/hierarquia-e-usabilidade.md), [experiência do portal](docs/experiencia-portal.md), [publicação integrada #19–#22](docs/publicacao-integrada.md).
 

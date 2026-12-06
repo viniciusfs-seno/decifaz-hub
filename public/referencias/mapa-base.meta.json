@@ -1,0 +1,9 @@
+{
+  "sources": [
+    "https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json",
+    "https://servicodados.ibge.gov.br/api/v3/malhas/paises/BR?intrarregiao=UF&formato=application/vnd.geo+json&qualidade=minima"
+  ],
+  "retrievedAt": "2026-12-05T23:08:09.148Z",
+  "sha256": "da5c2c76f1feeae33787c38fb5611e172d5311af2107a1729793af8e4087582a",
+  "usage": "Contornos de países (Natural Earth 1:110m, domínio público, via world-atlas ISC) e das UFs (IBGE, qualidade mínima) para o mapa do Dashboard."
+}
