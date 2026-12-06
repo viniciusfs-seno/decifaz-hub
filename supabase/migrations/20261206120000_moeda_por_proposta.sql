@@ -80,4 +80,13 @@ do $$declare d text;begin
  'items',coalesce((select jsonb_agg(to_jsonb(x))$s$);
  execute d;
 end$$;
+
+-- Due center: each row names its currency. Only revenue forecasts follow their proposal (and so the contract made
+-- from it); internal bills, subscriptions and expenses are BRL even when linked to an ARS project.
+do $$declare d text;begin
+ d:=pg_get_functiondef('public.hub_dues(uuid,text,uuid,text,uuid,uuid,integer,boolean)'::regprocedure);
+ d:=pg_temp.swap(d,$s$jsonb_agg(to_jsonb(p) order by p.due_on,p.source_key)$s$,
+  $s$jsonb_agg(to_jsonb(p)||jsonb_build_object('currency',case when p.kind='forecast' then coalesce((select o.approved->>'currency' from hub_private.finance_origins o where o.workspace_id=w and o.proposal_id=p.record_id),'BRL') else 'BRL' end) order by p.due_on,p.source_key)$s$);
+ execute d;
+end$$;
 commit;

@@ -9,7 +9,7 @@ import {RegistryTimeline,type Contract} from './registry'
 import {memberOwner,type WorkspacePerson} from './workspace-people'
 import type {SharedProject} from './pilot-projects'
 
-export type DueRow={source_key:string;kind:string;record_id:string;title:string;owner:string;owner_id:string|null;due_on:string;category:string;project_id:string|null;contract_id:string|null;financial:boolean;amount:number|null;paid:number|null;state:string;revision:number;pending:boolean;remind:boolean}
+export type DueRow={source_key:string;kind:string;record_id:string;title:string;owner:string;owner_id:string|null;due_on:string;category:string;project_id:string|null;contract_id:string|null;financial:boolean;amount:number|null;paid:number|null;state:string;revision:number;pending:boolean;remind:boolean;currency?:string}
 type Result={rows:DueRow[];total:number;today:string;counts:Record<string,number>;categories:string[]}
 type Prefs={internal_enabled:boolean;email_enabled:boolean;lead_days:number[];daily_digest:boolean;digest_hour:number;watch_scope:string;revision:number}
 type Notice={source_key:string;id:string;kind:string;record_id:string;title:string;due_on:string;read_at:string|null;effective_resolved_at:string|null;created_at:string}
@@ -27,8 +27,8 @@ export function DueDashboard({client,workspace,revision,open}:{client:SupabaseCl
 
 export function DueCenter({client,workspace,userId,people,projects,contracts,revision,open,processing}:{client:SupabaseClient;workspace:string;userId:string;people:WorkspacePerson[];projects:SharedProject[];contracts:Contract[];revision:number;open:(row:DueRow)=>void;processing?:ReactNode}){
  const filterKey='hub-dues:'+userId+':'+workspace
- // Receivables follow the proposal (project copy or contract) currency; Decifaz bills are BRL.
- const currency=(row:DueRow)=>currencyOf(projects.find(p=>p.proposal_id===row.project_id)?.approved.currency??contracts.find(c=>c.id===row.contract_id)?.financial?.currency)
+ // hub_dues resolves each row's currency: revenue follows its proposal, Decifaz bills and expenses are BRL.
+ const currency=(row:DueRow)=>currencyOf(row.currency)
  const [filters,setFilters]=useState<Filters>(()=>restore(filterKey)),[result,setResult]=useState<Result>(),[loading,setLoading]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[tick,setTick]=useState(0),[categories,setCategories]=useState<string[]>([])
  const [prefs,setPrefs]=useState<Prefs>(defaults),[prefError,setPrefError]=useState(''),[prefReady,setPrefReady]=useState(false),[saving,setSaving]=useState(false),[notices,setNotices]=useState<Notice[]>([]),[noticeError,setNoticeError]=useState(''),[noticePage,setNoticePage]=useState(0)
  const [selected,setSelected]=useState<DueRow>(),[newDate,setNewDate]=useState(day()),[reason,setReason]=useState(''),[confirmed,setConfirmed]=useState(false),[rescheduleError,setRescheduleError]=useState('')

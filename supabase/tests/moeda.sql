@@ -67,4 +67,19 @@ begin
  exception when sqlstate '22023' then null;
  end;
 end $$;
+-- Due center: revenue rows carry their proposal currency; a Decifaz bill linked to the ARS project stays BRL.
+reset role;
+insert into public.hub_internal_obligations(workspace_id,id,title,supplier,category,owner,amount,frequency,anchor_on,status,project_id)
+ values('00000000-0000-4000-8000-000000002003','00000000-0000-4000-8000-000000002021','Conta fictícia','Exemplo','Teste','Equipe',50,0,current_date,'Ativa','00000000-0000-4000-8000-000000002011');
+insert into public.hub_internal_bills(workspace_id,obligation_id,competency,due_on,amount)
+ values('00000000-0000-4000-8000-000000002003','00000000-0000-4000-8000-000000002021',current_date,current_date,50);
+set local role authenticated;
+do $$
+declare rows jsonb:=public.hub_dues('00000000-0000-4000-8000-000000002003','all',closed=>true)->'rows';
+begin
+ if not exists(select 1 from jsonb_array_elements(rows) r where r->>'kind'='forecast' and r->>'record_id'='00000000-0000-4000-8000-000000002011' and r->>'currency'='ARS')
+ or not exists(select 1 from jsonb_array_elements(rows) r where r->>'kind'='forecast' and r->>'record_id'='00000000-0000-4000-8000-000000002012' and r->>'currency'='BRL')
+ or not exists(select 1 from jsonb_array_elements(rows) r where r->>'kind'='bill' and r->>'project_id'='00000000-0000-4000-8000-000000002011' and r->>'currency'='BRL')
+ then raise exception 'due currency %',rows; end if;
+end $$;
 rollback;
