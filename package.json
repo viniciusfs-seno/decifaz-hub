@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "check": "tsc --noEmit",
+    "lint": "oxlint",
     "build": "vite build",
     "test": "node --test",
     "test:e2e": "playwright test"
@@ -22,6 +23,7 @@
     "@playwright/test": "^1.65.1",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
+    "oxlint": "1.94.0",
     "typescript": "^7.0.2",
     "vite": "^8.4.0"
   },

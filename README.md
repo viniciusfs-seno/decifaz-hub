@@ -59,9 +59,12 @@ Requisitos: Node.js 22.12+ ou 24.
 npm ci
 npm run dev
 npm run check
+npm run lint
 npm test
 npm run build
 ```
+
+`npm run lint` roda o [Oxlint](https://oxc.rs/docs/guide/usage/linter) com as regras de hooks do React (`.oxlintrc.json`). Erros bloqueiam o CI; avisos de dependências de efeito e das regras no estilo do React Compiler aparecem sem bloquear.
 
 A execução local padrão usa registros fictícios salvos no navegador. Para testar o modo compartilhado, copie `.env.example` para `.env.local`, configure `VITE_HUB_MODE=shared` e preencha a URL e a chave **publicável** do Supabase. Adicione a origem local exata em Redirect URLs apenas se precisar testar o login local.
 
