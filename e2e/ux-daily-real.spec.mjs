@@ -2,7 +2,6 @@ import {test,expect} from '@playwright/test'
 import fs from 'node:fs'
 import {operationalFixture,checked} from './helpers/operational-fixture.mjs'
 import {registryFixture} from '../scripts/registry-preview-fixture.mjs'
-import {openDisclosure} from './helpers/portal-ui.mjs'
 test.use({actionTimeout:15000})
 async function fixture(){const f=await operationalFixture();await registryFixture(f);return f}
 async function nav(page,name){const menu=page.getByRole('button',{name:'Abrir navegação',exact:true});if(await menu.isVisible())await menu.click();await page.getByRole('navigation').getByRole('button',{name,exact:true}).click()}

@@ -49,6 +49,7 @@ try{
  run('npx',['--yes','supabase@3.0.0','db','reset','--local','--version','20261114181046'])
  result=spawnSync('npx',['playwright','test','--config','playwright.transition.config.mjs'],{env,shell,stdio:'inherit'}).status??1
 }catch(error){primaryFailure=error;throw error}finally{
+ // oxlint-disable-next-line no-unsafe-finally -- a config changed by the test must fail the run, even over a primary failure
  if(readFileSync(configPath,'utf8')!==testConfig)throw Error('Configuração alterada durante o teste; preserve a alteração e revise a limpeza local.')
  writeFileSync(configPath,originalConfig)
  // Exact generated fixture path inside this checkout, never a user directory.
@@ -58,6 +59,7 @@ try{
   const status=spawnSync('npx',['--yes','supabase@3.0.0','status','-o','json'],{encoding:'utf8',shell})
   if(status.status!==0)await startLocalStack()
   run('npx',['--yes','supabase@3.0.0','db','reset','--local'])
+ // oxlint-disable-next-line no-unsafe-finally -- a failed cleanup without a primary failure must fail the run
  }catch(cleanupError){if(primaryFailure)console.error('A restauração local também falhou; preservada a falha original.');else throw cleanupError}
 }
 process.exit(result)
