@@ -13,7 +13,7 @@ test('Rotina comercial integrada: CSV até triagem, abordagem, conclusão, follo
   for(const [p,session] of [[page,f.restricted.session],[observer,f.owner.session]]){await p.addInitScript(s=>localStorage.setItem('sb-127-auth-token',JSON.stringify(s)),session);await p.goto('/');await expect(p.getByRole('heading',{name:'Dashboard',exact:true})).toBeVisible()}
   await page.getByRole('button',{name:'Ativar tema escuro',exact:true}).click()
   await nav(page,'Importar estabelecimentos')
-  const csv='Nome;Segmento;Cidade;Site\r\nStudio Aurora · fictício;Serviços;Fortaleza;https://example.invalid\r\nRotina CSV fictícia;Serviços;Fortaleza;https://rotina.example.invalid'
+  const csv='Nome;Segmento;Cidade;Site\r\nStudio Aurora · fictício;Serviços;Fortaleza;https://example.invalid\r\nRotina CSV fictícia;Serviços Profissionais;Fortaleza;https://rotina.example.invalid'
   await page.getByLabel('Arquivo CSV').setInputFiles({name:'rotina-ficticia.csv',mimeType:'text/csv',buffer:Buffer.from(csv)})
   await page.getByRole('button',{name:'Validar e mostrar prévia',exact:true}).click()
   const duplicate=page.getByRole('row').filter({hasText:'2 · Studio Aurora'})

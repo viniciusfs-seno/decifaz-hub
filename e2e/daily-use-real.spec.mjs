@@ -11,7 +11,7 @@ test('Rotina diária: identificação autorizada em atividade, reunião e histó
  const f=await operationalFixture();await registryFixture(f)
  try{
   await checked(f.admin.auth.admin.updateUserById(f.owner.id,{email:'socia-'+randomUUID()+'@example.invalid',user_metadata:{name:'Marina Fictícia'}}))
-  await checked(f.admin.auth.admin.updateUserById(f.second.id,{email:'socio-sem-nome-'+randomUUID()+'@example.invalid'}))
+  await checked(f.admin.auth.admin.updateUserById(f.second.id,{email:'socio-sem-nome-'+randomUUID()+'@example.invalid',user_metadata:{name:''}}))
   const people=await checked(f.restricted.client.rpc('hub_registry_people',{w:f.workspace})),secondName=people.find(p=>p.id===f.second.id).name
   expect(people.find(p=>p.id===f.owner.id).name).toBe('Marina Fictícia');expect(secondName).toMatch(/^Conta socio-sem-nome-/)
   expect((await f.owner.client.rpc('hub_work_assignees',{w:f.other})).error?.code).toBe('42501')

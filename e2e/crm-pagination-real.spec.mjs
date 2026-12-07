@@ -7,13 +7,13 @@ test('CRM: busca/contagem/exportação completa acima de 1000, ordem estável, f
  test.skip(process.env.HUB_REAL_E2E!=='1','Somente Supabase local.');test.setTimeout(120000)
  const f=await operationalFixture()
  try{
-  await checked(f.admin.from('hub_leads').insert(Array.from({length:1005},(_,i)=>({workspace_id:f.workspace,name:'Volume fictício '+String(i).padStart(4,'0'),segment:'Teste',city:'Fortaleza',created_at:'2026-11-01T12:00:00Z',profile:{owner:i%2?'Equipe B':'Equipe A'}}))))
+  await checked(f.admin.from('hub_leads').insert(Array.from({length:1005},(_,i)=>({workspace_id:f.workspace,name:'Volume fictício '+String(i).padStart(4,'0'),segment:'Alimentação',city:'Fortaleza',created_at:'2026-11-01T12:00:00Z',profile:{owner_id:i%2?f.second.id:f.owner.id}}))))
   const params={w:f.workspace,q:'Volume',sort_by:'Nome',page_size:25,page_offset:0}
   const first=await checked(f.owner.client.rpc('hub_crm_page',params)),next=await checked(f.owner.client.rpc('hub_crm_page',{...params,page_offset:25}))
   expect(first.total).toBe(1005);expect(first.rows).toHaveLength(25);expect(next.rows[0].name).toBe('Volume fictício 0025');expect(new Set([...first.rows,...next.rows].map(l=>l.id)).size).toBe(50)
   expect((await checked(f.owner.client.rpc('hub_crm_page',{...params,q:'cafe'}))).rows[0].id).toBe(f.lead)
-  const csv=await checked(f.restricted.client.rpc('hub_crm_export',{w:f.workspace,q:'Volume',s:'',o:'Equipe A',p:'',sort_by:'Nome'}))
-  expect(csv.split('\r\n')).toHaveLength(504);expect(csv).not.toContain('Equipe B');expect(csv).not.toContain('2400')
+  const csv=await checked(f.restricted.client.rpc('hub_crm_export',{w:f.workspace,q:'Volume',s:'',o:'Marina · fictícia',p:'',sort_by:'Nome'}))
+  expect(csv.split('\r\n')).toHaveLength(504);expect(csv).not.toContain('Caio · fictício');expect(csv).not.toContain('2400')
   expect((await f.owner.client.rpc('hub_crm_page',{...params,w:f.other})).error?.code).toBe('42501')
   await page.addInitScript(s=>localStorage.setItem('sb-127-auth-token',JSON.stringify(s)),f.owner.session);await page.goto('/')
   await page.getByRole('navigation').getByRole('button',{name:'Captação e CRM',exact:true}).click()
