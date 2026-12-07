@@ -16,7 +16,7 @@ test('Terminologia segue o perfil; registro sem perfil mantém os rótulos atuai
 
 test('Campos condicionais aparecem só quando se aplicam',()=>{
  const empty=visibleFields({})
- assert.deepEqual([empty.cnpj,empty.registry,empty.criteria,empty.evidence,empty.nextDetails,empty.legacyLocation,empty.legacyNext],[false,false,false,'',false,false,false])
+ assert.deepEqual([empty.cnpj,empty.registry,empty.criteria,empty.evidence,empty.nextDetails,empty.freeNext],[false,false,false,'',false,false])
  assert.equal(visibleFields({legal_form:'pj'}).cnpj,true)
  assert.equal(visibleFields({client_kind:'professional'}).registry,true)
  assert.equal(visibleFields({contact_same:'true'}).contactInfo,false)
@@ -24,8 +24,7 @@ test('Campos condicionais aparecem só quando se aplicam',()=>{
  assert.deepEqual([visibleFields({verification_code:'pending'}).criteria,visibleFields({verification_code:'pending'}).evidence],[false,'Motivo da pendência'])
  assert.equal(visibleFields({verification_code:'checked'}).evidence,'Evidências da conferência')
  const action=visibleFields({next_action_id:'other',next:'Outros — especificar'})
- assert.deepEqual([action.nextDetails,action.otherAction,action.noDueReason,action.legacyNext],[true,true,true,false])
- assert.equal(visibleFields({next:'Ligar na segunda',due:'2026-12-10'}).legacyNext,true)
+ assert.deepEqual([action.nextDetails,action.otherAction,action.noDueReason,action.freeNext],[true,true,true,false])
+ assert.equal(visibleFields({next:'Ligar na segunda',due:'2026-12-10'}).freeNext,true)
  assert.equal(visibleFields({next_action_id:'meeting',due:'2026-12-10'}).noDueReason,false)
- assert.equal(visibleFields({region:'Centro'}).legacyLocation,true)
 })

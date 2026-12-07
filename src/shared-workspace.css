@@ -209,3 +209,20 @@
 .opportunity-desk .view-summary{display:flex;flex-wrap:wrap;gap:.5rem 2rem}
 .opportunity-desk .pagination{display:flex;align-items:center;justify-content:space-between;gap:.75rem;margin-top:1rem;flex-wrap:wrap}
 @media(max-width:640px){.opportunity-desk .toolbar{display:grid;grid-template-columns:1fr}.opportunity-desk .actions>.button{flex:1 1 auto}.opportunity-context{padding:.75rem 0}.opportunity-desk .fields{grid-template-columns:1fr}}
+/* Long texts grow with their content; the component sets the height, so no inner scroll bar. */
+.field.expanding-text>textarea[id]{resize:none;overflow:hidden}
+.markdown-text>:last-child{margin-bottom:0}.markdown-text p,.markdown-text ul,.markdown-text ol{margin:0 0 8px;overflow-wrap:anywhere}.markdown-text ul,.markdown-text ol{padding-left:1.3em}
+.markdown-preview{font-size:.85rem}.markdown-preview summary{cursor:pointer;color:var(--muted,inherit)}.markdown-preview .markdown-text{padding:8px 10px;border:1px dashed var(--line);border-radius:8px;margin-top:6px}
+/* Selected solutions must be distinguishable without color alone: border, weight and the checkbox. */
+.choices label.checked{border-color:var(--decifaz-orange);box-shadow:inset 0 0 0 1px var(--decifaz-orange);background:var(--paper);font-weight:600}
+.choices label:has(input:focus-visible){outline:2px solid var(--decifaz-orange);outline-offset:2px}
+.lead-print{display:none}
+@media print{
+ body:has(>.lead-print)>:not(.lead-print){display:none!important}
+ .lead-print{display:block;color:#000;background:#fff;font:11pt/1.45 system-ui,sans-serif}
+ .lead-print h1{font-size:18pt;margin:0 0 4px}.lead-print>p{margin:0 0 8px;color:#333}
+ .lead-print h2{font-size:12pt;margin:16px 0 6px;padding-bottom:2px;border-bottom:1px solid #999;break-after:avoid}
+ .lead-print dl{margin:0}.lead-print dl>div{display:grid;grid-template-columns:44mm 1fr;gap:8px;padding:3px 0;break-inside:avoid}
+ .lead-print dt{font-weight:600}.lead-print dd{margin:0;overflow-wrap:anywhere}.lead-print ul{margin:0;padding-left:1.2em}
+ .lead-print footer{margin-top:18px;font-size:9pt;color:#444}
+}

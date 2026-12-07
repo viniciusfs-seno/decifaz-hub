@@ -9,7 +9,6 @@ export function displayBusinessLocation(city:string,profile:Record<string,unknow
  const country=field('country')
  const street=physical?[field('street'),field('number'),field('complement'),field('district')]:['Sem sede física']
  const parts=[...street,city,field('uf')||field('address_region'),physical?field('postal_code'):'',country?countryName(country):''].filter(Boolean)
- if(physical&&!street.some(Boolean))parts.unshift(...[field('address'),field('region')].filter(Boolean))
  return parts.join(' · ')||'Não informada'
 }
 export const addressCountries=['BR','AR',...codes.sort((a,b)=>countryName(a).localeCompare(countryName(b),'pt-BR'))]
