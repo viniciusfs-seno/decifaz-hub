@@ -80,7 +80,7 @@ export function ExternalNegotiationForm({client,workspace,people,target,report,c
   }catch{setError('Não foi possível confirmar a gravação. Tente novamente com o mesmo rascunho.')}
   finally{setBusy(false)}
  }
- return <WorkflowForm onSubmit={event=>{event.preventDefault();void submit()}} aria-busy={busy} aria-describedby={description}>
+ return <WorkflowForm className="external-negotiation-form" onSubmit={event=>{event.preventDefault();void submit()}} aria-busy={busy} aria-describedby={description}>
   <p id={description}>Registre o que foi informado fora do Hub. Proposta, aceite, contrato e recebimento seguem as confirmações da jornada.</p>
   <fieldset disabled={busy}>
    {!target&&<>
@@ -91,10 +91,10 @@ export function ExternalNegotiationForm({client,workspace,people,target,report,c
     </fieldset>
     {draft.newCompany?<div className="fields">
      <Field label="Nome da empresa" required value={draft.name} on={name=>update({name})}/>
-     <Field label="Cidade (opcional)" value={draft.city} on={city=>update({city})}/>
+     <Field label="Cidade" value={draft.city} on={city=>update({city})}/>
     </div>:<>
      <Field label="Pesquisar empresa" type="search" value={draft.query} on={query=>update({query,company:''})}/>
-     <label className="field">Empresa existente<select required value={draft.company} onChange={event=>update({company:event.target.value})}>
+     <label className="field">Empresa existente<select aria-label="Empresa existente" required value={draft.company} onChange={event=>update({company:event.target.value})}>
       <option value="">Selecione</option>
       {matches?.companies.map(company=><option key={company.id} value={company.id}>{company.name}{company.city?' · '+company.city:''}</option>)}
      </select></label>
@@ -107,12 +107,12 @@ export function ExternalNegotiationForm({client,workspace,people,target,report,c
    </>}
    <Field label="Serviço negociado" required value={draft.service} on={service=>update({service})}/>
    <div className="fields">
-    <label className="field">País<select required value={draft.country} onChange={event=>update({country:event.target.value})}>
+    <label className="field">País<select aria-label="País" required value={draft.country} onChange={event=>update({country:event.target.value})}>
      <option value="">Selecione</option>{addressCountries.map(code=><option key={code} value={code}>{countryName(code)}</option>)}
     </select></label>
     <Field label="Data conhecida da negociação ou comunicação" type="date" max={day()} value={draft.date} on={date=>update({date})}/>
    </div>
-   <label className="field">Situação informada<select value={draft.kind} onChange={event=>update({kind:event.target.value as Report['report_kind']})}>
+   <label className="field">Situação informada<select aria-label="Situação informada" value={draft.kind} onChange={event=>update({kind:event.target.value as Report['report_kind']})}>
     {Object.entries(kindLabels).map(([value,label])=><option key={value} value={value}>{label}</option>)}
    </select></label>
    <SecondaryFields title="Escopo, evidência e pendências">
@@ -121,7 +121,7 @@ export function ExternalNegotiationForm({client,workspace,people,target,report,c
     <Field label="Pendências comerciais e contratuais" type="area" value={draft.pending} on={pending=>update({pending})}/>
    </SecondaryFields>
    {canEditFinance&&<SecondaryFields title="Condições informadas · acesso financeiro">
-    <label className="field">Moeda<select required={Boolean(draft.setup.trim()||draft.maintenance.trim())} value={draft.finance}
+    <label className="field">Moeda<select aria-label="Moeda" required={Boolean(draft.setup.trim()||draft.maintenance.trim())} value={draft.finance}
      onChange={event=>update({finance:event.target.value as typeof draft.finance})}>
      <option value="">Ainda não definida</option><option value="BRL">BRL · real</option><option value="ARS">ARS · peso argentino</option>
     </select></label>
@@ -129,7 +129,7 @@ export function ExternalNegotiationForm({client,workspace,people,target,report,c
      <label className="field">Valor de implantação<input inputMode="decimal" pattern="[0-9]{1,10}([.,][0-9]{1,2})?" value={draft.setup} onChange={event=>update({setup:event.target.value})}/></label>
      <label className="field">Valor de manutenção<input inputMode="decimal" pattern="[0-9]{1,10}([.,][0-9]{1,2})?" value={draft.maintenance} onChange={event=>update({maintenance:event.target.value})}/></label>
     </div>
-    {draft.maintenance.trim()&&<label className="field">Periodicidade da manutenção<select value={draft.period} onChange={event=>update({period:event.target.value})}>
+    {draft.maintenance.trim()&&<label className="field">Periodicidade da manutenção<select aria-label="Periodicidade da manutenção" value={draft.period} onChange={event=>update({period:event.target.value})}>
      <option value="">A confirmar</option>{Object.entries(periods).map(([value,label])=><option key={value} value={value}>{label}</option>)}
     </select></label>}
     <p className="field-help">Informe valores sem separadores de milhar. Os valores apenas documentam as condições relatadas.</p>
