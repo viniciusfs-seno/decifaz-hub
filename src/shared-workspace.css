@@ -226,7 +226,9 @@
  .lead-print dt{font-weight:600}.lead-print dd{margin:0;overflow-wrap:anywhere}.lead-print ul{margin:0;padding-left:1.2em}
  .lead-print footer{margin-top:18px;font-size:9pt;color:#444}
 }
-.search-select{min-width:0}
+.search-select{min-width:0;position:relative}
+.search-select-popup{position:absolute;z-index:3;inset-inline:0;top:100%;background:var(--paper)}
+.search-select-popup[hidden]{display:none}
 .search-select-control{display:flex;align-items:center;gap:4px}
 .search-select-control input{flex:1;min-width:0}
 .search-select-control .icon{flex:none;min-width:44px;min-height:44px}

@@ -55,6 +55,7 @@ export function SearchSelect({label,options,value,on,empty,note,required}:Props)
    <button type="button" className="icon" aria-label={(open?'Fechar opções de ':'Mostrar opções de ')+label} aria-controls={id+'-list'}
     onClick={()=>{if(open)close();else{ref.current?.focus();setOpen(true)}}}><ChevronDown size={17}/></button>
   </div>
+  <div className="search-select-popup" hidden={!open}>
   <ul ref={list} id={id+'-list'} role="listbox" aria-label={label} hidden={!open}>
    {matches.map((option,index)=>{
     const homonyms=byName.get(option.label)??[]
@@ -67,6 +68,7 @@ export function SearchSelect({label,options,value,on,empty,note,required}:Props)
    })}
   </ul>
   {open&&!matches.length&&<small role="status">Nenhuma opção encontrada.</small>}
+  </div>
   {note&&<small id={id+'-note'}>{note}</small>}
  </div>
 }

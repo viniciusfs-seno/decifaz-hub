@@ -10,9 +10,9 @@ const typingDelay=400
 const addressFieldNames={city:'Cidade',uf:'UF',address_region:'Região',postal_code:'Código postal',street:'Logradouro',number:'Número',district:'Bairro'}
 
 export function AddressLocation({value,onChange,required,business,streetLookup,identity}:Props){
- const id=useId(),[cities,setCities]=useState<Municipality[]>([]),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false)
+ const id=useId(),[cities,setCities]=useState<Municipality[]>([]),[notice,setNotice]=useState(''),[noticeKind,setNoticeKind]=useState<LookupKind>(),[busy,setBusy]=useState(false)
  const [results,setResults]=useState<{kind:LookupKind;rows:AddressSuggestion[];snapshot:AddressFields;edits:Versions;identity?:string}|null>(null)
- const [streetQuery,setStreetQuery]=useState(''),[replacement,setReplacement]=useState<AddressSuggestion|null>(null)
+ const [streetQuery,setStreetQuery]=useState(''),[replacement,setReplacement]=useState<{suggestion:AddressSuggestion;keys:typeof suggestionKeys[number][]}|null>(null)
  const active=useRef<AbortController|null>(null),timer=useRef<ReturnType<typeof setTimeout>|undefined>(undefined),requestedKind=useRef<LookupKind|null>(null),postalInput=useRef<HTMLInputElement>(null),latest=useRef({value,onChange,identity}),cityList=useRef<Municipality[]>([]),dormant=useRef<Record<string,AddressFields>>({}),edits=useRef<Versions>({})
  latest.current={value,onChange,identity};cityList.current=cities
  const br=value.country==='BR',ar=value.country==='AR'
@@ -50,7 +50,7 @@ export function AddressLocation({value,onChange,required,business,streetLookup,i
   invalidate()
   const controller=new AbortController(),snapshot={...latest.current.value},versions={...edits.current}
   const query=kind==='street'&&snapshot.country==='AR'&&streetQuery.trim()?{...snapshot,street:streetQuery.trim(),number:''}:snapshot
-  active.current=controller;requestedKind.current=kind;setBusy(true)
+  active.current=controller;requestedKind.current=kind;setNoticeKind(kind);setBusy(true)
   setNotice(kind==='postal'?'Consultando o CEP…':'Consultando sugestões…')
   const timeout=setTimeout(()=>controller.abort(),6000)
   try{
@@ -90,7 +90,7 @@ export function AddressLocation({value,onChange,required,business,streetLookup,i
   const current=latest.current.value
   if(!results||results.identity!==identity||results.snapshot.country!==current.country)return
   const changed=conflicts(suggestion)
-  if(changed.length&&!replace){setReplacement(suggestion);return}
+  if(changed.length&&!replace){setReplacement({suggestion,keys:changed});return}
   const scope=results.kind==='postal'&&!streetLookup?(['city','uf'] as const):suggestionKeys
   const replaceKeys=replace?changed:results.kind==='locality'?(['city'] as const):[]
   const patch=fillSuggestion(suggestion,scope,results.snapshot,results.edits,current,edits.current,replaceKeys)
@@ -103,7 +103,7 @@ export function AddressLocation({value,onChange,required,business,streetLookup,i
   if(results?.kind!==kind)return null
   return <div className="address-suggestions">
   <ul aria-label="Sugestões de localização">{results.rows.map((row,index)=><li key={row.label+index}><button type="button" className="button" onClick={()=>apply(row)}>{row.label}</button></li>)}</ul>
-  {replacement&&<section aria-label="Conferir alterações do endereço"><p>Revise os dados sugeridos antes de substituir.</p><ul>{conflicts(replacement).map(key=><li key={key}>{addressFieldNames[key]}: {value[key]} → {replacement.fields[key]}</li>)}</ul><button type="button" className="button" onClick={()=>apply(replacement,true)}>Confirmar endereço sugerido</button><button type="button" className="text-button" onClick={()=>setReplacement(null)}>Manter dados informados</button></section>}
+  {replacement&&<section aria-label="Conferir alterações do endereço"><p>Revise os dados sugeridos antes de substituir.</p><ul>{replacement.keys.map(key=><li key={key}>{addressFieldNames[key]}: {value[key]} → {replacement.suggestion.fields[key]}</li>)}</ul><button type="button" className="button" onClick={()=>apply(replacement.suggestion,true)}>Confirmar endereço sugerido</button><button type="button" className="text-button" onClick={()=>setReplacement(null)}>Manter dados informados</button></section>}
   </div>
  }
  return <>
@@ -116,7 +116,7 @@ export function AddressLocation({value,onChange,required,business,streetLookup,i
   {suggestions('locality')}
   {(!business||streetLookup)&&<>
    <label className="field">{br?'CEP':ar?'Código postal argentino (CPA)':'Código postal'}<input ref={postalInput} autoComplete="postal-code" inputMode={br?'numeric':undefined} maxLength={br?9:24} value={value.postal_code} onChange={e=>changePostal(e.target.value)} onBlur={()=>{const code=postalCode(value.country,value.postal_code);if(code!==value.postal_code)edit({postal_code:code},false)}}/></label>
-   {br&&<><small className="field-help">A consulta começa após os oito dígitos. Você pode editar o endereço manualmente.</small><button type="button" className="button" disabled={busy} onClick={()=>void lookup('postal')}>Consultar CEP</button>{requestedKind.current==='postal'&&notice&&<p role="status" className="field-help">{notice}</p>}{suggestions('postal')}</>}
+   {br&&<><small className="field-help">A consulta começa após os oito dígitos. Você pode editar o endereço manualmente.</small><button type="button" className="button" disabled={busy} onClick={()=>void lookup('postal')}>Consultar CEP</button>{noticeKind==='postal'&&notice&&<p role="status" className="field-help">{notice}</p>}{suggestions('postal')}</>}
    {ar&&<small className="field-help">Exemplo de CPA: C1000ABC. O código antigo de quatro dígitos também pode ser mantido. <a href="https://www.correoargentino.com.ar/formularios/cpa" target="_blank" rel="noreferrer">Consultar CPA no Correo Argentino</a></small>}
   </>}
   {streetLookup&&<>
@@ -130,6 +130,6 @@ export function AddressLocation({value,onChange,required,business,streetLookup,i
    <label className="field">Link de localização (opcional)<input type="url" value={value.location_url??''} onChange={e=>edit({location_url:e.target.value},false)}/></label>
   </>}
   {ar&&<small className="field-help">Fonte das sugestões: <a href="https://www.argentina.gob.ar/georef" target="_blank" rel="noreferrer">Servicio Georef – argentina.gob.ar/georef</a>.</small>}
-  {notice&&requestedKind.current!=='postal'&&<p role="status" className="field-help">{notice}</p>}
+  {notice&&noticeKind!=='postal'&&<p role="status" className="field-help">{notice}</p>}
  </>
 }
