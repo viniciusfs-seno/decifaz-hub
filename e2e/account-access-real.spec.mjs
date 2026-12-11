@@ -1,3 +1,4 @@
+import {chooseOption} from './helpers/choose-option.mjs'
 import{test,expect}from'@playwright/test'
 import{createClient}from'@supabase/supabase-js'
 import{randomUUID as uuid}from'node:crypto'
@@ -90,7 +91,7 @@ test('Perfil argentino no celular preserva revisão, privacidade e fallback manu
   await page.route('https://apis.datos.gob.ar/georef/**',route=>route.abort())
   await page.goto('/');await page.getByRole('button',{name:'Meu cadastro',exact:true}).click()
   await page.getByRole('button',{name:'Continuar',exact:true}).click()
-  await page.getByLabel('País de atuação').selectOption('AR')
+  await chooseOption(page.getByLabel('País de atuação'),'AR')
   await expect(page.getByLabel('UF de atuação')).toHaveCount(0)
   await page.getByLabel('Telefone com código do país',{exact:true}).fill('+54 11 5555 0100')
   await page.getByLabel('Localidade',{exact:true}).fill('Buenos')

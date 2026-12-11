@@ -7,15 +7,17 @@ export const normalizeOption=(text:string)=>text.normalize('NFD').replace(/\p{M}
 type Props={
  label:string;options:SearchOption[];value:string;on:(value:string)=>void
  empty?:string;note?:ReactNode;required?:boolean
+ manual?:{text:string;onText:(text:string)=>void}
+ inputProps?:{autoComplete?:string;maxLength?:number;'data-city-field'?:boolean}
 }
 
-export function SearchSelect({label,options,value,on,empty,note,required}:Props){
+export function SearchSelect({label,options,value,on,empty,note,required,manual,inputProps}:Props){
  const id=useId(),ref=useRef<HTMLInputElement>(null),list=useRef<HTMLUListElement>(null)
- const current=options.find(option=>option.id===value)?.label??''
+ const current=manual?.text??options.find(option=>option.id===value)?.label??''
  const [draft,setDraft]=useState<{value:string;text:string}|null>(null)
  const [open,setOpen]=useState(false),[active,setActive]=useState<string>()
- const searching=draft?.value===value
- const text=searching?draft.text:current
+ const searching=manual?Boolean(draft):draft?.value===value
+ const text=manual?current:searching?draft?.text??current:current
  const query=normalizeOption(searching?text:'')
  const words=query.split(' ')
  const matches=options.map(option=>{
@@ -26,21 +28,22 @@ export function SearchSelect({label,options,value,on,empty,note,required}:Props)
  const byName=new Map<string,SearchOption[]>()
  for(const option of options){const same=byName.get(option.label)??[];same.push(option);byName.set(option.label,same)}
  useLayoutEffect(()=>{
-  ref.current?.setCustomValidity(searching&&text!==current?'Escolha uma opção da lista ou limpe o campo.':'')
- },[searching,text,current])
+  ref.current?.setCustomValidity(!manual&&searching&&text!==current?'Escolha uma opção da lista ou limpe o campo.':'')
+ },[manual,searching,text,current])
  useLayoutEffect(()=>{
   if(open&&activeIndex>=0)list.current?.children[activeIndex]?.scrollIntoView({block:'nearest'})
  },[open,activeIndex])
  function close(){setOpen(false);setActive(undefined)}
  function choose(option:SearchOption){on(option.id);setDraft(null);close();ref.current?.focus()}
- function clear(){on('');setDraft(null);setActive(undefined);ref.current?.focus();setOpen(true)}
+ function clear(){if(manual)manual.onText('');else on('');setDraft(null);setActive(undefined);ref.current?.focus();setOpen(true)}
  return <div className="field search-select" onBlur={event=>{if(!event.currentTarget.contains(event.relatedTarget))close()}}>
   <label htmlFor={id}>{label}</label>
   <div className="search-select-control">
-   <input id={id} ref={ref} role="combobox" aria-autocomplete="list" aria-expanded={open} aria-controls={id+'-list'}
+   <input {...inputProps} id={id} ref={ref} role="combobox" aria-autocomplete="list" aria-expanded={open} aria-controls={id+'-list'}
     aria-activedescendant={open&&activeIndex>=0?id+'-option-'+activeIndex:undefined} aria-describedby={note?id+'-note':undefined}
-    autoComplete="off" required={required} placeholder={empty} value={text}
+    autoComplete={inputProps?.autoComplete??'off'} required={required} placeholder={empty} value={text}
     onClick={()=>setOpen(true)} onChange={event=>{
+     if(manual)manual.onText(event.target.value)
      setDraft({value,text:event.target.value});setOpen(true);setActive(undefined)
     }} onKeyDown={event=>{
      if(event.key==='Escape'&&open){event.preventDefault();event.stopPropagation();setDraft(null);close();return}
@@ -56,7 +59,7 @@ export function SearchSelect({label,options,value,on,empty,note,required}:Props)
     onClick={()=>{if(open)close();else{ref.current?.focus();setOpen(true)}}}><ChevronDown size={17}/></button>
   </div>
   <div className="search-select-popup" hidden={!open}>
-  <ul ref={list} id={id+'-list'} role="listbox" aria-label={label} hidden={!open}>
+  <ul ref={list} id={id+'-list'} role="listbox" aria-label="Opções disponíveis" hidden={!open}>
    {matches.map((option,index)=>{
     const homonyms=byName.get(option.label)??[]
     return <li key={option.id} id={id+'-option-'+index} data-id={option.id} role="option"
@@ -67,7 +70,7 @@ export function SearchSelect({label,options,value,on,empty,note,required}:Props)
     </li>
    })}
   </ul>
-  {open&&!matches.length&&<small role="status">Nenhuma opção encontrada.</small>}
+  {open&&!matches.length&&<small role="status">{manual?'Nenhuma sugestão. O valor digitado pode ser mantido.':'Nenhuma opção encontrada.'}</small>}
   </div>
   {note&&<small id={id+'-note'}>{note}</small>}
  </div>
