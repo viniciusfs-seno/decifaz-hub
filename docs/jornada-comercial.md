@@ -170,3 +170,23 @@ Nos espaços com a jornada comercial ativa, a ficha abre com as negociações em
 ## Negociações registradas fora do Hub
 
 Use o [relato de negociação externa](negociacao-externa.md) para incorporar informações anteriores à jornada sem criar acontecimentos retroativos.
+
+## Aproveitar anotações no diagnóstico
+
+Na aba **Diagnóstico e soluções**, abra **Registrar diagnóstico** ou **Revisar diagnóstico** e escolha **Aproveitar anotações**. Use o resumo de uma reunião já realizada desta negociação ou cole o JSON abaixo. A consulta usa as reuniões que a sessão já tem permissão para ver. Nenhuma reunião é criada ou alterada ao aproveitar o resumo.
+
+```json
+{
+  "version": 1,
+  "source": "Entrevista fictícia da equipe comercial",
+  "summary": "Relato fictício sobre agendamento por telefone.",
+  "needs": "Confirmar o volume de remarcações.",
+  "solutions": "Avaliar integração de agenda."
+}
+```
+
+Informe a fonte e pelo menos um campo de texto. **Conferir anotações** mostra as sugestões. Campos já preenchidos começam desmarcados, com o texto atual exibido para comparação. Campos omitidos permanecem como estavam. **Aplicar à edição** apenas preenche o rascunho. Ao salvar, o histórico da negociação registra a ação e a ficha mostra a fonte informada nos campos aproveitados.
+
+Use o fluxo para anotações de diagnóstico realizado. O salvamento usa a mesma revisão da oportunidade e conserva pontuação e classificação já registradas. O JSON recusa dados financeiros, critérios de pontuação e comandos. O Hub registra a fonte declarada para consulta, sem verificar a autenticidade de uma ata externa.
+
+A publicação é de frontend. A recuperação volta ao frontend anterior e conserva diagnóstico, fontes e auditoria já gravados.

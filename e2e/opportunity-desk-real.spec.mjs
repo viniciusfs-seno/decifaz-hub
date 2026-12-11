@@ -92,3 +92,48 @@ test('Ficha abre oportunidades da própria empresa e retorna ao recorte com foco
   expect(row.lead_id).toBe(f.prospect)
  }finally{await f.cleanup()}
 })
+
+test('Diagnóstico assistido exige revisão e preserva texto existente por padrão',async({page})=>{
+ const f=await operationalFixture()
+ try{
+  sql(`insert into hub_private.journey_settings values('${f.workspace}',true)`)
+  const created=await checked(f.owner.client.rpc('hub_save_opportunity',{
+   w:f.workspace,o:null,expected_revision:null,operation_id:randomUUID(),
+   body:{company_id:f.prospect,title:'Diagnóstico assistido fictício'}
+  }))
+  const id=created.current.opportunity.id
+  await page.addInitScript(session=>localStorage.setItem('sb-127-auth-token',JSON.stringify(session)),f.owner.session)
+  await page.goto('/')
+  await page.getByRole('navigation').getByRole('button',{name:'Triagem comercial',exact:true}).click()
+  await page.getByRole('button',{name:'Diagnóstico assistido fictício',exact:true}).click()
+  await page.getByRole('tab',{name:'Diagnóstico e soluções',exact:true}).click()
+  await page.getByRole('button',{name:'Registrar diagnóstico',exact:true}).click()
+  const modal=page.getByRole('dialog',{name:'Diagnóstico da negociação'})
+  const summary=modal.getByRole('textbox',{name:'Resumo do diagnóstico',exact:true})
+  await summary.fill('Texto já revisado pela equipe.')
+  await modal.getByRole('button',{name:'Aproveitar anotações'}).click()
+  await modal.getByRole('button',{name:'Inserir modelo fictício'}).click()
+  await modal.getByRole('button',{name:'Conferir anotações',exact:true}).click()
+  await expect(modal.getByRole('checkbox',{name:'Resumo do diagnóstico · substituir texto atual'})).not.toBeChecked()
+  await expect(modal.getByRole('checkbox',{name:'Necessidades identificadas',exact:true})).toBeChecked()
+  const read=()=>checked(f.second.client.rpc('hub_opportunity_detail',{w:f.workspace,o:id}))
+  expect((await read()).diagnosis).toBeNull()
+  await modal.getByRole('button',{name:'Aplicar à edição',exact:true}).click()
+  await expect(summary).toHaveValue('Texto já revisado pela equipe.')
+  await expect(modal.getByRole('textbox',{name:'Necessidades identificadas',exact:true})).toHaveValue('Confirmar o volume de remarcações.')
+  expect((await read()).diagnosis).toBeNull()
+  await modal.getByRole('button',{name:'Salvar diagnóstico',exact:true}).click()
+  await expect(modal).toHaveCount(0)
+  const persisted=await read()
+  expect(persisted.diagnosis.record).toMatchObject({
+   summary:'Texto já revisado pela equipe.',
+   needs:'Confirmar o volume de remarcações.',
+   diagnosis_sources:{needs:'Entrevista fictícia da equipe comercial'},
+  })
+  expect(persisted.diagnosis.completed).toBe(false)
+  expect(persisted.diagnosis.scores).toEqual(Array(7).fill(null))
+  expect(persisted.opportunity.stage).toBe('diagnosis_done')
+  await page.getByRole('button',{name:'Fontes do diagnóstico',exact:true}).click()
+  await expect(page.getByText('Necessidades identificadas · Entrevista fictícia da equipe comercial',{exact:true})).toBeVisible()
+ }finally{await f.cleanup()}
+})
