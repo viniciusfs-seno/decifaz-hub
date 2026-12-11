@@ -27,3 +27,9 @@ Contas/dados fictícios: Administração, Comercial, Operação, espaço alheio,
 Revisão da pilha sobre o #33: a comparação da próxima ação usa título e prazo originais da atividade, mesmo quando ela é renomeada ou reagendada durante a conclusão. Regressão de falha na auditoria prova rollback; a repetição aprovada conserva exatamente um acompanhamento. O ensaio de atualização desconsidera somente as quatro colunas estruturais adicionadas às atividades ao comparar os registros antigos.
 
 Uma regressão adicional com duas conexões SQL sobrepostas reproduziu impasse entre edição da ficha e conclusão da atividade. A RPC agora bloqueia o estabelecimento antes das gravações que atualizam o relógio do espaço, seguindo a ordem usada pelo planejamento de contato. O teste mantém a edição da ficha aberta, inicia a conclusão e só então confirma a ficha: ambas devem concluir, preservando os dados concorrentes e exatamente um follow-up.
+
+## Navegação da rotina
+
+O menu reúne as rotas em Meu dia, Clientes e negócios, Agenda e atividades, Projetos e entregas, Financeiro, Conhecimento e Gestão e administração. Os registros continuam ligados às suas fichas. Com a jornada ativa, Triagem comercial é a entrada para a mesma mesa de trabalho usada pelas antigas centrais. A busca do menu encontra a Triagem pelos termos Central comercial, Central de prospecção e Jornada comercial. Os espaços sem essa configuração conservam as centrais próprias.
+
+Na Agenda, use **Concluir** para abrir o registro de resultado e confirmar. Título, responsável, prazo e situação ficam disponíveis nos detalhes. O próximo acompanhamento continua opcional e é gravado na mesma transação. Para reagendar, delegar, cancelar ou revisar outra situação, abra **Editar acompanhamento**.
