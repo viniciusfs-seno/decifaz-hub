@@ -163,3 +163,7 @@ cobrem legado, negociações simultâneas, conflitos, idempotência, diagnóstic
 score, reunião/ata única, acompanhamento, preço protegido, aceite administrativo,
 isolamento e navegação móvel. Produção não foi alterada.
 
+
+## Negócios na ficha da empresa
+
+Nos espaços com a jornada comercial ativa, a ficha abre com as negociações em andamento, incluindo responsáveis e prazos disponíveis. O filtro Todas as situações inclui ciclos encerrados. Cada ação abre a negociação exata, com retorno ao mesmo recorte e foco na negociação selecionada. A ação Nova oportunidade desta empresa usa o cadastro atual e o mesmo comando idempotente da jornada. A lista consulta o espaço e o cliente identificados, sob a política comercial existente.
