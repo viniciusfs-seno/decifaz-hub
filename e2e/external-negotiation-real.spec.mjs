@@ -67,6 +67,7 @@ test('Jornada registra relato anterior com novo cadastro e reabre suas pendênci
   await page.setViewportSize({width:390,height:844})
   await page.addInitScript(session=>localStorage.setItem('sb-127-auth-token',JSON.stringify(session)),f.owner.session)
   await page.goto('/')
+  await page.getByRole('button',{name:'Abrir navegação',exact:true}).click()
   await page.getByRole('navigation').getByRole('button',{name:'Triagem comercial',exact:true}).click()
   await page.getByRole('button',{name:'Registrar negociação externa',exact:true}).click()
   await page.getByLabel('Cadastrar nova empresa',{exact:true}).check()
