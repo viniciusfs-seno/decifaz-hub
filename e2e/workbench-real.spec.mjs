@@ -2,6 +2,7 @@ import {test,expect} from '@playwright/test'
 import {operationalFixture,checked} from './helpers/operational-fixture.mjs'
 import {registryFixture} from '../scripts/registry-preview-fixture.mjs'
 import {recordTab} from './helpers/portal-ui.mjs'
+import {sql} from './helpers/local-db.mjs'
 
 test.use({actionTimeout:15000})
 test('Mesa de trabalho: recortes exatos, ação na primeira tela e navegação responsiva autorizada',async({browser})=>{
@@ -70,5 +71,27 @@ test('Reunião interna: validação, ata e acompanhamento pela interface com con
   await expect(page.locator('summary').filter({hasText:'Apresentação e prévia local'})).toBeVisible()
   await expect(page.getByRole('heading',{name:'Apresentação selecionada',exact:true})).toHaveCount(0)
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true)
+ }finally{await f.cleanup()}
+})
+
+test('Menu com jornada ativa encontra a área única pelos nomes anteriores',async({page})=>{
+ test.skip(process.env.HUB_REAL_E2E!=='1','Somente Supabase local.')
+ const f=await operationalFixture()
+ try{
+  sql(`insert into hub_private.journey_settings values('${f.workspace}',true)`)
+  await page.addInitScript(session=>localStorage.setItem('sb-127-auth-token',JSON.stringify(session)),f.owner.session)
+  await page.goto('/')
+  await expect(page.getByRole('heading',{name:'Fila de ações',exact:true})).toBeVisible()
+  const nav=page.getByRole('navigation',{name:'Navegação principal'})
+  await expect(nav.getByRole('heading',{name:'Meu dia',exact:true})).toBeVisible()
+  await expect(nav.getByRole('heading',{name:'Clientes e negócios',exact:true})).toBeVisible()
+  const search=page.getByRole('searchbox',{name:'Buscar área do portal'})
+  await search.fill('prospeccao')
+  await expect(nav.getByRole('button',{name:'Central de prospecção',exact:true})).toHaveCount(0)
+  await expect(nav.getByRole('button',{name:'Central comercial',exact:true})).toHaveCount(0)
+  const journey=nav.getByRole('button',{name:'Triagem comercial',exact:true})
+  await journey.click()
+  await expect(page.getByRole('heading',{name:'Jornada comercial',exact:true})).toBeVisible()
+  await expect(journey).toHaveAttribute('aria-current','page')
  }finally{await f.cleanup()}
 })

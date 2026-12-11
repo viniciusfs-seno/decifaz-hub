@@ -5,7 +5,7 @@ import {dateLabel,type Lead} from './domain'
 import {businessDay,filterWork,workKinds,type WorkEntry,type WorkFilter,type WorkKind} from './shared-operational'
 import {Empty,Page,Tag} from './ui'
 
-export function OperationalAgenda({entries,leads,initial={},request=0,open,change,busy,canChange,title='Agenda operacional',activities}:{entries:WorkEntry[];leads:Lead[];initial?:WorkFilter;request?:number;open:(entry:WorkEntry)=>void;change:(entry:WorkEntry,status:string)=>void;busy:boolean;canChange:(entry:WorkEntry)=>boolean;title?:string;activities?:{user:string;edit:(id:string)=>void;add?:()=>void}}){
+export function OperationalAgenda({entries,leads,initial={},request=0,open,busy,canChange,title='Agenda operacional',activities}:{entries:WorkEntry[];leads:Lead[];initial?:WorkFilter;request?:number;open:(entry:WorkEntry)=>void;busy:boolean;canChange:(entry:WorkEntry)=>boolean;title?:string;activities?:{user:string;edit:(id:string)=>void;complete:(id:string)=>void;add?:()=>void}}){
  const [filter,setFilter]=useViewState<WorkFilter>('agenda-'+title,{period:'all',state:'pending',...initial})
  const [lastRequest,setLastRequest]=useViewState('agenda-request-'+title,0)
  useEffect(()=>{if(request&&request!==lastRequest){setFilter({period:'all',state:'pending',...initial});setLastRequest(request)}},[request,lastRequest,initial,setFilter,setLastRequest])
@@ -26,7 +26,14 @@ export function OperationalAgenda({entries,leads,initial={},request=0,open,chang
   {rows.length?<div className="op-agenda-list">{rows.map(row=><article data-overdue={!!row.date&&row.date<today} className="card op-work-item" key={row.key}>
    <span className={'tile '+(row.date&&row.date<today?'rose':'blue')}><CalendarDays size={19}/></span>
    <div><small>{workKinds[row.kind]} · {row.detail}</small><button className="text-button lead-name" onClick={()=>open(row)}>{row.title}</button><p>{leads.find(l=>l.id===row.leadId)?.name??'Sem estabelecimento'} · {row.owner||'Sem responsável'}</p><Tag tone={row.date&&row.date<today?'rose':'neutral'}>{row.date?dateLabel(row.date):'Sem prazo'}{row.date===today?' · Hoje':''}</Tag> <Tag>{row.status}</Tag></div>
-   <div className="op-item-actions">{(row.kind==='activity'||row.kind==='support')&&<><label>Situação de {row.title}<select value={row.status} title={!canChange(row)?'Seu papel permite consultar; a edição exige acesso operacional ou comercial.':undefined} disabled={busy||!canChange(row)} onChange={e=>change(row,e.target.value)}>{['Pendente','Em andamento','Concluída','Cancelada'].map(s=><option key={s}>{s}</option>)}</select></label>{activities&&<button className="button compact" disabled={busy||!canChange(row)} onClick={()=>activities.edit(row.id)}>Editar acompanhamento</button>}</>}<button className="button compact" onClick={()=>open(row)}>Abrir ficha <ArrowUpRight size={15}/></button></div>
+   <div className="op-item-actions">
+    {activities&&(row.kind==='activity'||row.kind==='support')&&canChange(row)&&<>
+     {['Pendente','Em andamento'].includes(row.status)&&<button type="button" className="button compact primary"
+      disabled={busy} aria-label={'Concluir '+row.title} onClick={()=>activities.complete(row.id)}>Concluir</button>}
+     <button type="button" className="button compact" disabled={busy} onClick={()=>activities.edit(row.id)}>Editar acompanhamento</button>
+    </>}
+    <button type="button" className="button compact" onClick={()=>open(row)}>Abrir ficha <ArrowUpRight size={15}/></button>
+   </div>
   </article>)}</div>:<div className="card"><Empty title="Nenhum compromisso neste recorte" detail="Ajuste os filtros ou registre atividades e reuniões nas fichas."/></div>}
  </Page>
 }
