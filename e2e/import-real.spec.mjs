@@ -48,3 +48,38 @@ test('CSV: prévia, duplicidade explícita, atualização revisada, falha parcia
   await expect(page.getByRole('row').filter({hasText:'3 · Novo CSV fictício'})).toContainText('Criada')
  }finally{sql(`delete from public.hub_lead_audit where workspace_id='${f.workspace}';delete from public.hub_activity_events where workspace_id='${f.workspace}';`);await f.cleanup()}
 })
+
+test('JSON: prevê duplicidade, preserva campos omitidos e repete só o recibo',async({page})=>{
+ test.skip(process.env.HUB_REAL_E2E!=='1','Somente Supabase local.');test.setTimeout(90000)
+ const f=await operationalFixture()
+ try{
+  const existing=await checked(f.owner.client.rpc('hub_import_lead',{w:f.workspace,operation_id:randomUUID(),body:{name:'JSON existente fictício',city:'Fortaleza',profile:{whatsapp:'85977776666'}},initial_stage:'Identificado',decision:'create'}))
+  await page.addInitScript(s=>localStorage.setItem('sb-127-auth-token',JSON.stringify(s)),f.owner.session)
+  await page.goto('/')
+  await page.getByRole('navigation').getByRole('button',{name:'Importar estabelecimentos',exact:true}).click()
+  await page.getByRole('button',{name:'Colar JSON',exact:true}).click()
+  const input=page.getByLabel('Cadastro em JSON',{exact:true})
+  await input.fill('{"version":1,"records":[{"name":"JSON fictício","stage":"Ganho"}]}')
+  const preview=page.getByRole('button',{name:'Validar e mostrar prévia',exact:true})
+  await preview.click()
+  await expect(page.getByRole('alert')).toContainText('campos de cadastro do modelo')
+  const notes='Fonte fictícia: anotação de pesquisa.'
+  const data={version:1,records:[{name:'JSON existente fictício',city:'Fortaleza',notes}]}
+  await input.fill(JSON.stringify(data))
+  await preview.click()
+  const row=page.getByRole('row').filter({hasText:'JSON existente fictício'})
+  await expect(row).toContainText('Possível duplicidade')
+  const original=await checked(f.owner.client.from('hub_leads').select('notes').eq('id',existing.lead_id).single())
+  expect(original.notes).not.toBe(notes)
+  await row.getByLabel('Ação da linha 2',{exact:true}).selectOption('update')
+  await row.getByLabel('Cadastro a atualizar na linha 2',{exact:true}).selectOption(existing.lead_id)
+  await page.getByRole('button',{name:'Confirmar linhas selecionadas',exact:true}).click()
+  await expect(row).toContainText('Atualizada')
+  const after=await checked(f.owner.client.from('hub_leads').select('notes,profile,revision').eq('id',existing.lead_id).single())
+  expect(after.notes).toBe(notes);expect(after.profile.whatsapp).toBe('85977776666')
+  await input.fill(JSON.stringify({records:[{notes,city:'Fortaleza',name:'JSON existente fictício'}],version:1},null,4))
+  await preview.click()
+  await expect(row).toContainText('Atualizada')
+  expect((await checked(f.owner.client.from('hub_leads').select('revision').eq('id',existing.lead_id).single())).revision).toBe(after.revision)
+ }finally{sql(`delete from public.hub_lead_audit where workspace_id='${f.workspace}';`);await f.cleanup()}
+})

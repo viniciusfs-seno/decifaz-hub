@@ -23,3 +23,9 @@ Erros por linha não desfazem linhas confirmadas. Linhas inválidas ou sem decis
 Após aprovação e #27: dry-run exclusivo `20261118020000` → aplicar/verificar função, grants, isolamento, revisão, duplicidade concorrente e recibos → frontend. Recuperar frontend #27 mantendo RPC/recibos/auditoria e registros. Não excluir linhas importadas automaticamente como rollback. Testes e resultados finais ficam no PR.
 
 Regressões ampliadas: falha recuperável de rede e retomada do mesmo arquivo após recarregar o navegador, sem novo cadastro para linha já confirmada.
+
+## Colar JSON
+
+Na mesma importação de estabelecimentos, selecione **Colar JSON** e use o exemplo fictício para ver o formato. O documento tem versão 1 e uma lista records. Cada registro pode ter name, segment, city, notes e um objeto profile com os campos cadastrais do modelo CSV, exceto region e address legados. Cep, telefone e identificadores são texto. Inclua a fonte da informação em notes. A importação não interpreta texto livre nem confirma diagnóstico.
+
+Omita os campos desconhecidos. Texto vazio representa uma limpeza explícita durante uma atualização. A prévia usa a mesma RPC do CSV, identifica duplicidades, informa linhas inválidas e exige confirmação. A ordem de chaves e os espaços de formatação não alteram o recibo de uma operação com os mesmos dados e a mesma ordem de registros. O stage só pode ser Identificado ou Em pesquisa. Aceite, Ganho e valores continuam nos fluxos próprios.
