@@ -1,4 +1,4 @@
-import {useState} from 'react'
+import {useId,useState} from 'react'
 import type {SupabaseClient} from '@supabase/supabase-js'
 import {importFields,importRowId,mappedBody,parseCsv,type ImportBody} from './csv-import'
 import {Empty,Page} from './ui'
@@ -9,6 +9,7 @@ const labels:Record<string,string>={ready:'Pronta para criar',review:'Possível 
 export function LeadImport({client,workspace,allowed,saved}:{client:SupabaseClient;workspace:string;allowed:boolean;saved:()=>void}){
  const [source,setSource]=useState(''),[file,setFile]=useState<ReturnType<typeof parseCsv>>(),[mapping,setMapping]=useState<Record<string,string>>({}),[lines,setLines]=useState<Line[]>([]),[stage,setStage]=useState('Identificado'),[busy,setBusy]=useState(false),[error,setError]=useState(''),[progress,setProgress]=useState('')
  const [mode,setMode]=useState<'csv'|'json'>('csv'),[json,setJson]=useState('')
+ const jsonId=useId()
  function switchMode(next:typeof mode){setMode(next);setLines([]);setProgress('');setError('')}
  function download(text:string,name:string){const a=document.createElement('a'),url=URL.createObjectURL(new Blob(['\uFEFF'+text],{type:'text/csv;charset=utf-8'}));a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
  async function read(input:File|undefined){
@@ -49,8 +50,8 @@ export function LeadImport({client,workspace,allowed,saved}:{client:SupabaseClie
   {mode==='csv'&&<button className="button" onClick={()=>download('Nome;Segmento;Cidade;WhatsApp;Site;Origem\r\nEstabelecimento fictício;Serviços;Fortaleza;(85) 99999-9999;https://example.invalid;Pesquisa fictícia','modelo-estabelecimentos.csv')}>Baixar modelo CSV</button>}
   {!allowed?<p role="alert">Importar exige Administração ou Comercial ativo neste espaço.</p>:<fieldset disabled={busy}>
   {mode==='json'?<>
-   <label className="field">Cadastro em JSON<textarea value={json} rows={10} spellCheck={false}
-    onChange={event=>{setJson(event.target.value);setLines([]);setError('');setProgress('')}}/></label>
+   <div className="field"><label htmlFor={jsonId}>Cadastro em JSON</label><textarea id={jsonId} value={json} rows={10} spellCheck={false}
+    onChange={event=>{setJson(event.target.value);setLines([]);setError('');setProgress('')}}/></div>
    <p>Omita campos desconhecidos. Use texto vazio somente quando quiser limpar um campo. Registre a fonte da anotação em notes.</p>
    <button type="button" className="button" onClick={()=>{setJson(leadJsonSample);setLines([]);setError('');setProgress('')}}>Inserir exemplo fictício</button>
   </>:<>
