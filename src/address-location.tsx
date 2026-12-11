@@ -107,7 +107,7 @@ export function AddressLocation({value,onChange,required,business,streetLookup,i
   </div>
  }
  return <>
-  <SearchSelect label={business?'País':'País de atuação'} options={countryOptions} value={value.country} on={changeCountry} required inputProps={{autoComplete:'country'}}/>
+  <SearchSelect label={business?'País':'País de atuação'} options={countryOptions} value={value.country} on={changeCountry} required clearable={false} inputProps={{autoComplete:'country'}}/>
   {br?<label className="field">{business?'UF':'UF de atuação'}<select required={required} value={value.uf} onChange={e=>edit({uf:e.target.value,municipality_id:''})}><option value="">Selecione a UF</option>{brazilStates.map(uf=><option key={uf}>{uf}</option>)}</select></label>
    :ar?<SearchSelect label="Província ou Cidade Autônoma" options={provinceOptions} value={value.address_region} on={region=>edit({address_region:region})} manual={{text:value.address_region,onText:region=>edit({address_region:region})}} required={required} inputProps={{maxLength:120,autoComplete:'address-level1'}}/>
    :<label className="field">Estado, província ou região<input required={required} value={value.address_region} maxLength={120} autoComplete="address-level1" onChange={e=>edit({address_region:e.target.value})}/></label>}

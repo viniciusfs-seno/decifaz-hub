@@ -6,12 +6,12 @@ export const normalizeOption=(text:string)=>text.normalize('NFD').replace(/\p{M}
 
 type Props={
  label:string;options:SearchOption[];value:string;on:(value:string)=>void
- empty?:string;note?:ReactNode;required?:boolean
+ empty?:string;note?:ReactNode;required?:boolean;clearable?:boolean
  manual?:{text:string;onText:(text:string)=>void}
  inputProps?:{autoComplete?:string;maxLength?:number;'data-city-field'?:boolean}
 }
 
-export function SearchSelect({label,options,value,on,empty,note,required,manual,inputProps}:Props){
+export function SearchSelect({label,options,value,on,empty,note,required,manual,inputProps,clearable=true}:Props){
  const id=useId(),ref=useRef<HTMLInputElement>(null),list=useRef<HTMLUListElement>(null)
  const current=manual?.text??options.find(option=>option.id===value)?.label??''
  const [draft,setDraft]=useState<{value:string;text:string}|null>(null)
@@ -54,7 +54,7 @@ export function SearchSelect({label,options,value,on,empty,note,required,manual,
      }
      if(event.key==='Enter'&&open&&activeIndex>=0){event.preventDefault();choose(matches[activeIndex])}
     }}/>
-   {(value||text)&&<button type="button" className="icon" aria-label={'Limpar '+label} onClick={clear}><X size={16}/></button>}
+   {clearable&&(value||text)&&<button type="button" className="icon" aria-label={'Limpar '+label} onClick={clear}><X size={16}/></button>}
    <button type="button" className="icon" aria-label={(open?'Fechar opções de ':'Mostrar opções de ')+label} aria-controls={id+'-list'}
     onClick={()=>{if(open)close();else{ref.current?.focus();setOpen(true)}}}><ChevronDown size={17}/></button>
   </div>
