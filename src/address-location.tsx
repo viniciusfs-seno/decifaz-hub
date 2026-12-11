@@ -60,7 +60,9 @@ export function AddressLocation({value,onChange,required,business,streetLookup,i
    if(controller.signal.aborted)throw new Error('Tempo de consulta esgotado.')
    if(kind==='postal'&&rows.length){
     // UF and city come straight from the CEP; street and district stay as a suggestion to confirm.
-    const [first]=rows,patch=fillSuggestion(first,['uf','city'],snapshot,versions,now.value,edits.current)
+    const [first]=rows
+    const conflict=['uf','city'].some(key=>{const field=key as 'uf'|'city';return !!now.value[field]&&now.value[field]!==first.fields[field]})
+    const patch=conflict?{}:fillSuggestion(first,['uf','city'],snapshot,versions,now.value,edits.current)
     const city=patch.city??now.value.city,uf=patch.uf??now.value.uf,ibge=municipality(first,city,uf)
     if(ibge&&ibge!==now.value.municipality_id)patch.municipality_id=ibge
     if(Object.keys(patch).length)edit(patch,false)
@@ -92,7 +94,7 @@ export function AddressLocation({value,onChange,required,business,streetLookup,i
   const changed=conflicts(suggestion)
   if(changed.length&&!replace){setReplacement({suggestion,keys:changed});return}
   const scope=results.kind==='postal'&&!streetLookup?(['city','uf'] as const):suggestionKeys
-  const replaceKeys=replace?changed:results.kind==='locality'?(['city'] as const):[]
+  const replaceKeys=results.kind==='locality'?(['city',...(replace?changed:[])] as const):replace?changed:[]
   const patch=fillSuggestion(suggestion,scope,results.snapshot,results.edits,current,edits.current,replaceKeys)
   const ibge=br?municipality(suggestion,patch.city??current.city,patch.uf??current.uf):''
   if(ibge)patch.municipality_id=ibge
