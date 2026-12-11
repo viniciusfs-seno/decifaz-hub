@@ -83,3 +83,36 @@ test('Cadastro: CEP opcional, resposta atrasada, edição preservada, telefone, 
   fs.mkdirSync('.validation/commercial-registration',{recursive:true});for(const [width,theme]of [[1440,'light'],[390,'dark']]){await page.setViewportSize({width,height:900});await page.evaluate(t=>document.documentElement.dataset.theme=t,theme);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);await page.screenshot({path:'.validation/commercial-registration/ficha-'+width+'-'+theme+'.png',fullPage:true})}
  }finally{await f.cleanup()}
 })
+
+test('Cadastro: seletor por teclado e validação parcial sem perder o rascunho',async({page})=>{
+ const f=await operationalFixture()
+ try{
+  await page.addInitScript(s=>localStorage.setItem('sb-127-auth-token',JSON.stringify(s)),f.owner.session)
+  await page.goto('/')
+  await page.getByRole('navigation').getByRole('button',{name:'Captação e CRM',exact:true}).click()
+  await page.getByRole('button',{name:'Studio Aurora · fictício',exact:true}).click()
+  await page.getByText('Editar dados do estabelecimento',{exact:true}).click()
+  const segment=page.getByRole('combobox',{name:'Segmento',exact:true})
+  await segment.click()
+  await expect(page.getByRole('listbox',{name:'Segmento',exact:true}).getByRole('option',{name:'Alimentação',exact:true})).toBeVisible()
+  await segment.fill('  alimentacao  ')
+  await segment.press('ArrowDown')
+  await segment.press('Enter')
+  await expect(segment).toHaveValue('Alimentação')
+  await page.getByRole('button',{name:'Contexto comercial',exact:true}).click()
+  const verification=page.getByLabel('Verificação cadastral',{exact:true})
+  await verification.selectOption('partial')
+  await page.getByRole('button',{name:'Contexto comercial',exact:true}).click()
+  const saves=[]
+  page.on('request',request=>{if(request.url().endsWith('/rpc/hub_save_commercial_lead'))saves.push(request)})
+  await page.getByRole('button',{name:'Salvar lead',exact:true}).click()
+  await expect(page.getByRole('alert')).toContainText('Marque um ou dois critérios')
+  await expect(verification).toBeFocused()
+  expect(saves).toHaveLength(0)
+  await page.getByLabel('Nome e segmento conferidos').check()
+  await page.getByRole('button',{name:'Salvar lead',exact:true}).click()
+  await expect(page.locator('.lead-details').getByText('Ficha salva.',{exact:true})).toBeVisible()
+  const row=await checked(f.owner.client.from('hub_leads').select('profile').eq('id',f.prospect).single())
+  expect(row.profile).toMatchObject({segment_id:'food',verification_code:'partial',verification_criteria:'identity'})
+ }finally{await f.cleanup()}
+})
