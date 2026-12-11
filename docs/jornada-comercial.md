@@ -163,3 +163,7 @@ cobrem legado, negociações simultâneas, conflitos, idempotência, diagnóstic
 score, reunião/ata única, acompanhamento, preço protegido, aceite administrativo,
 isolamento e navegação móvel. Produção não foi alterada.
 
+
+## Negociações registradas fora do Hub
+
+Use o [relato de negociação externa](negociacao-externa.md) para incorporar informações anteriores à jornada sem criar acontecimentos retroativos.
