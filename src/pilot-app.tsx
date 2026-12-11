@@ -440,7 +440,9 @@ function SharedCrm({openProfile,userId:currentUser}:{openProfile?:()=>void;userI
        return r.data
       }}
       openExisting={async id=>{
+       const request=++recordRequest.current,target=location.hash
        const result=await client!.from('hub_leads').select('*').eq('workspace_id',workspace).eq('id',id).single()
+       if(request!==recordRequest.current||target!==location.hash)return
        if(result.error||!result.data)throw result.error
        const item=result.data as PilotLead
        setLeads(rows=>[...rows.filter(l=>l.id!==item.id),item]);select(item)
