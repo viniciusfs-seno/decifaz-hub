@@ -5,7 +5,7 @@ import {dateLabel,type Lead} from './domain'
 import {businessDay,filterWork,workKinds,type WorkEntry,type WorkFilter,type WorkKind} from './shared-operational'
 import {Empty,Page,Tag} from './ui'
 
-export function OperationalAgenda({entries,leads,initial={},request=0,open,busy,canChange,title='Agenda operacional',activities}:{entries:WorkEntry[];leads:Lead[];initial?:WorkFilter;request?:number;open:(entry:WorkEntry)=>void;busy:boolean;canChange:(entry:WorkEntry)=>boolean;title?:string;activities?:{user:string;edit:(id:string)=>void;complete:(id:string)=>void;add?:()=>void}}){
+export function OperationalAgenda({entries,leads,initial={},request=0,open,changeSupport,busy,canChange,title='Agenda operacional',activities}:{entries:WorkEntry[];leads:Lead[];initial?:WorkFilter;request?:number;open:(entry:WorkEntry)=>void;changeSupport:(entry:WorkEntry,status:string)=>void;busy:boolean;canChange:(entry:WorkEntry)=>boolean;title?:string;activities?:{user:string;edit:(id:string)=>void;complete:(id:string)=>void;add?:()=>void}}){
  const [filter,setFilter]=useViewState<WorkFilter>('agenda-'+title,{period:'all',state:'pending',...initial})
  const [lastRequest,setLastRequest]=useViewState('agenda-request-'+title,0)
  useEffect(()=>{if(request&&request!==lastRequest){setFilter({period:'all',state:'pending',...initial});setLastRequest(request)}},[request,lastRequest,initial,setFilter,setLastRequest])
@@ -27,7 +27,8 @@ export function OperationalAgenda({entries,leads,initial={},request=0,open,busy,
    <span className={'tile '+(row.date&&row.date<today?'rose':'blue')}><CalendarDays size={19}/></span>
    <div><small>{workKinds[row.kind]} · {row.detail}</small><button className="text-button lead-name" onClick={()=>open(row)}>{row.title}</button><p>{leads.find(l=>l.id===row.leadId)?.name??'Sem estabelecimento'} · {row.owner||'Sem responsável'}</p><Tag tone={row.date&&row.date<today?'rose':'neutral'}>{row.date?dateLabel(row.date):'Sem prazo'}{row.date===today?' · Hoje':''}</Tag> <Tag>{row.status}</Tag></div>
    <div className="op-item-actions">
-    {activities&&(row.kind==='activity'||row.kind==='support')&&canChange(row)&&<>
+    {row.kind==='support'&&canChange(row)&&<label>Situação de {row.title}<select value={row.status} disabled={busy} onChange={e=>changeSupport(row,e.target.value)}>{['Pendente','Em andamento','Concluída','Cancelada'].map(status=><option key={status}>{status}</option>)}</select></label>}
+    {activities&&row.kind==='activity'&&canChange(row)&&<>
      {['Pendente','Em andamento'].includes(row.status)&&<button type="button" className="button compact primary"
       disabled={busy} aria-label={'Concluir '+row.title} onClick={()=>activities.complete(row.id)}>Concluir</button>}
      <button type="button" className="button compact" disabled={busy} onClick={()=>activities.edit(row.id)}>Editar acompanhamento</button>
