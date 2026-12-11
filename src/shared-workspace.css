@@ -238,3 +238,6 @@
 .search-select [role=option][aria-selected=true]{font-weight:650}
 .search-select [role=option]:hover,.search-select [role=option][data-active=true]{background:var(--soft);outline:1px solid var(--line)}
 .search-select [role=option] small{color:var(--muted)}
+
+.external-negotiation-form > fieldset{border:0;padding:0;margin:0;min-width:0;display:grid;gap:12px}
+.external-negotiation-form > fieldset fieldset{border:0;padding:0;margin:0;min-width:0}
