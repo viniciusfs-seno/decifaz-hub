@@ -190,3 +190,13 @@ Informe a fonte e pelo menos um campo de texto. **Conferir anotações** mostra 
 Use o fluxo para anotações de diagnóstico realizado. O salvamento usa a mesma revisão da oportunidade e conserva pontuação e classificação já registradas. O JSON recusa dados financeiros, critérios de pontuação e comandos. O Hub registra a fonte declarada para consulta, sem verificar a autenticidade de uma ata externa.
 
 A publicação é de frontend. A recuperação volta ao frontend anterior e conserva diagnóstico, fontes e auditoria já gravados.
+
+## Registrar interação na negociação
+
+Em **Triagem comercial**, abra a negociação e escolha **Registrar interação**. Informe o resultado, a data e um resumo. A data começa em hoje no fuso de Fortaleza. Para **Resultado de reunião**, selecione uma reunião realizada daquela negociação. O registro usa a data da reunião, preserva a reunião existente e aceita um resultado de interação por reunião.
+
+**Aguardando resposta** atualiza a situação para **Aguardando retorno**. Os demais resultados registram o que foi informado. Interesse, concordância e desinteresse ficam no histórico. A proposta continua sendo o lugar para comprovar o aceite, e o encerramento permanece na situação da negociação.
+
+**Programar acompanhamento** abre as ações por finalidade, o responsável e o prazo. Escolher uma ação reutiliza seu título. Se já houver uma atividade pendente nesta negociação, o formulário pede confirmação explícita para atualizá-la. A Agenda e os avisos seguem as permissões, os prazos e a atribuição da atividade. O histórico registra a data do contato e a data da gravação separadamente. Os indicadores de interações legadas continuam com a cobertura documentada anteriormente.
+
+A migração `20261211165517_interacao_oportunidade.sql` acrescenta a RPC de interação. Ela usa a revisão da própria negociação, conserva o rascunho em caso de conflito e grava a interação e o acompanhamento na mesma transação. Homologar com `opportunity-desk-real.spec.mjs`. Na publicação, aplicar a migração antes do frontend. Para recuperar, voltar ao frontend anterior e conservar as interações e atividades gravadas.
