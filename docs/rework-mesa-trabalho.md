@@ -28,3 +28,15 @@ A revisão de registros é separada do PR. As consultas exigem um espaço identi
 ## Publicação e recuperação
 
 O primeiro candidato altera somente o frontend. Revise o diff em `dev`, rode o CI e compare as jornadas da versão anterior e da candidata antes de abrir a integração de produção. Caso haja regressão após uma publicação aprovada, recupere o último deployment de frontend validado.
+
+## Cadastro rápido no CRM
+
+Em **Captação e CRM → Novo lead**, informe o nome para abrir a ficha. **Salvar e cadastrar outro** grava a ficha, limpa o rascunho e coloca o foco no nome seguinte. Antes, para abrir o formulário seguinte depois de preencher o nome, o roteiro passava por **Salvar lead → Voltar à lista → Novo lead**. Agora, a ação ocupa um clique no caso sem indícios. O formulário completo continua acessível pelas seções opcionais.
+
+Se houver indício, a tela apresenta os cadastros do próprio espaço. A verificação considera nome e município normalizados, mesmo nome quando algum município ainda não está informado, WhatsApp ou site conforme os critérios da importação. Confirme **Criar cadastro separado** para homônimos ou abra a ficha existente, com o rascunho novo ainda disponível ao voltar. Nenhum cadastro é mesclado pela revisão. A regra vale para o formulário novo do CRM. Outros fluxos de criação continuam com seus contratos próprios.
+
+A RPC de criação pede permissão comercial de escrita e verifica os indícios sob o mesmo bloqueio por espaço usado pela importação. O salvamento reaproveita as validações, a trilha e o recibo da ficha. Se aparecer um novo indício entre revisão e confirmação, a tela pede revisão adicional. O recibo permite repetir uma solicitação gravada sem criar outra ficha.
+
+### Publicação e recuperação
+
+Aplicar somente a migração `20261211163104_cadastro_rapido.sql` antes do frontend. Conferir que a RPC foi concedida apenas a sessões autenticadas e recusa escrita fora do espaço. A versão anterior continua compatível. Para recuperar, voltar ao frontend anterior e preservar a migração e as fichas criadas. Testar com o arquivo `commercial-registration-real.spec.mjs` no Supabase descartável.

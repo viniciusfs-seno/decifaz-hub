@@ -425,7 +425,33 @@ function SharedCrm({openProfile,userId:currentUser}:{openProfile?:()=>void;userI
     <div className="dossier-context"><h1 tabIndex={-1}>Ficha do estabelecimento</h1><button className="button" onClick={()=>{setShowForm(false);setSelected('');setEditor(null);go(returnPage)}}>← Voltar {returnPage==='agenda'?'à agenda':returnPage==='indicadores'?'aos indicadores':returnPage==='central'?'à Central comercial':returnPage==='reunioes'?'às reuniões':returnPage==='triagem'?'à triagem':returnPage==='dashboard'?'ao Dashboard':'à lista'}</button><span>{lead?.name??'Novo estabelecimento'}{!journeyEnabled&&' · '+(lead?.stage??'Cadastro')}</span></div>
     {selected&&lead&&journeyEnabled&&can(role,'commercial')&&<CompanyOpportunities key={workspace+selected} client={client!} workspace={workspace} company={selected} revision={revision} focusId={opportunityFocus} people={people} activities={allActivities} editable={can(role,'commercial',true)} open={entry=>{go('triagem');setOpportunityEntry(entry)}}/>}
     <details className="card panel op-basics" open={!selected}><summary><h2>{selected?'Editar dados do estabelecimento':'Cadastrar estabelecimento'}</h2></summary>
-     <LeadDetails reviewField={regularizationTarget?.lead===selected?regularizationTarget.field:undefined} classifications={classifications.items} people={people} key={workspace+':'+selected} lead={currentLead} solutions={catalog} allowed={can(role,'commercial',true)} save={async(body,expected,review)=>{const payload=JSON.stringify([workspace,selected,expected,body,review]);if(leadOperation.current.payload&&leadOperation.current.payload!==payload)leadOperation.current.id=crypto.randomUUID();leadOperation.current.payload=payload;const r=await client!.rpc(review?'hub_regularize_lead':'hub_save_commercial_lead',{w:workspace,l:selected||null,expected_revision:expected,operation_id:leadOperation.current.id,body,...(review?{field:review.field,confirmed:review.confirmed}:{})});if(r.error)throw r.error;return r.data}} onSaved={item=>{setRegularizationTarget(undefined);setNotice('Ficha salva.');setLeads(rows=>[...rows.filter(l=>l.id!==item.id),item]);select(item);reload(v=>v+1)}}/>
+     <LeadDetails reviewField={regularizationTarget?.lead===selected?regularizationTarget.field:undefined}
+      classifications={classifications.items} people={people} key={workspace+':'+selected} lead={currentLead}
+      solutions={catalog} allowed={can(role,'commercial',true)}
+      save={async(body,expected,review,acknowledged)=>{
+       const payload=JSON.stringify([workspace,selected,expected,body,review])
+       if(leadOperation.current.payload&&leadOperation.current.payload!==payload)leadOperation.current.id=crypto.randomUUID()
+       leadOperation.current.payload=payload
+       const common={w:workspace,operation_id:leadOperation.current.id,body}
+       const r=selected?await client!.rpc(review?'hub_regularize_lead':'hub_save_commercial_lead',{
+        ...common,l:selected,expected_revision:expected,...(review?{field:review.field,confirmed:review.confirmed}:{})
+       }):await client!.rpc('hub_create_commercial_lead',{...common,acknowledged})
+       if(r.error)throw r.error
+       return r.data
+      }}
+      openExisting={async id=>{
+       const result=await client!.from('hub_leads').select('*').eq('workspace_id',workspace).eq('id',id).single()
+       if(result.error||!result.data)throw result.error
+       const item=result.data as PilotLead
+       setLeads(rows=>[...rows.filter(l=>l.id!==item.id),item]);select(item)
+      }}
+      onSaved={(item,next)=>{
+       leadOperation.current={id:crypto.randomUUID(),payload:''}
+       setRegularizationTarget(undefined);setNotice(next?'Cadastro salvo.':'Ficha salva.')
+       setLeads(rows=>[...rows.filter(l=>l.id!==item.id),item])
+       if(!next)select(item)
+       reload(v=>v+1)
+      }}/>
     </details>
    {lead&&<section className="card panel">
     <div className="op-dossier-head"><div><h2>Jornada comercial de {lead.name}</h2><p>{lead.segment||'Segmento não informado'} · {lead.city||'Cidade não informada'}</p></div><div className="actions">{!journeyEnabled&&<span className="tag">{lead.stage}</span>}<Priority triage={selectedTriage&&fullTriage(selectedTriage)}/></div></div>
