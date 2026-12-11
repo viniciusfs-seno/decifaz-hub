@@ -1,6 +1,7 @@
 import {regularizationLabels,type RegularizationField} from './regularization'
 import {revealField} from './workflow-form'
 import {WorkflowForm} from './workflow-form'
+import {leadSaveError,verifyLead} from './lead-save-validation'
 import {useEffect,useRef,useState} from 'react'
 import {useSessionDraft} from './session-drafts'
 import {useInvalidField} from './form-guidance'
@@ -19,7 +20,7 @@ const editableProfile=new Set<string>([...fields.flatMap(([,items])=>items.map((
 const initial=(lead?:PilotLead)=>({name:lead?.name??'',segment:lead?.segment??'',city:lead?.city??'',notes:lead?.notes??'',profile:{...lead?.profile}})
 export function LeadDetails({lead,solutions,allowed,save,onSaved,classifications=[],people=[],reviewField}:{reviewField?:RegularizationField;classifications?:Classification[];people?:WorkspacePerson[];lead?:PilotLead;solutions:Solution[];allowed:boolean;save:(body:object,revision:number|null,review?:{field:RegularizationField;confirmed:boolean})=>Promise<Result|undefined>;onSaved:(lead:PilotLead)=>void}){
  const [confirmed,setConfirmed]=useState(false)
- const live=useRef(true)
+ const form=useRef<HTMLFormElement>(null),live=useRef(true)
  useEffect(()=>{live.current=true;return()=>{live.current=false}},[])
  const [entry,setEntry,clearDraft]=useSessionDraft('lead:'+(lead?.id??'new'),()=>({draft:initial(lead),revision:lead?.revision??null,dirty:false}))
  const {draft,revision}=entry
@@ -37,7 +38,19 @@ export function LeadDetails({lead,solutions,allowed,save,onSaved,classifications
  const terms=clientTerms(draft.profile.client_kind),show=visibleFields(draft.profile),original=visibleFields(lead?.profile??{})
  // Rules apply to values edited here, as in the database: a legacy value never blocks saving.
  const badCnpj=show.cnpj&&!!draft.profile.cnpj&&draft.profile.cnpj!==lead?.profile.cnpj&&!validCnpj(draft.profile.cnpj)
- return <WorkflowForm className="lead-details" onInvalidCapture={invalid} onInputCapture={changed} onSubmit={async e=>{e.preventDefault();if(busy)return;setBusy(true);setMessage('');try{const profile=Object.fromEntries(Object.entries(draft.profile).filter(([key,value])=>editableProfile.has(key)&&(typeof value==='string'||key==='services'&&Array.isArray(value)&&value.every(v=>typeof v==='string'))));const r=await save({...draft,profile:{...profile,...(profile.origin_id&&profile.origin_id!=='other'?{origin_other:''}:{})}},revision,reviewField?{field:reviewField,confirmed}:undefined);if(!live.current){if(r?.status==='saved')clearDraft();return}if(!r)throw Error();if(r.status==='conflict'){setConfirmed(false);setPreviousDraft(draft);setDraft({name:r.current.name,segment:r.current.segment,city:r.current.city,notes:r.current.notes,profile:{...r.current.profile}});setRevision(r.current.revision??0);setConflict(true);setMessage('Outra sessão alterou a ficha. Os dados atuais foram carregados. Revise antes de salvar novamente.')}else{setRevision(r.current.revision??0);setConflict(false);setPreviousDraft(undefined);setEntry({draft:initial(r.current),revision:r.current.revision??0,dirty:false});if(!lead)clearDraft();setMessage('Ficha salva.');onSaved(r.current)}}catch{if(live.current)setMessage('Não foi possível salvar a ficha. Confira seu acesso e tente novamente.')}finally{if(live.current)setBusy(false)}}}>
+ function showError(message:string,field?:string){
+  setMessage(message)
+  if(!field)return
+  const selectors:Record<string,string>={verification:'[data-verification] select',evidence:'[data-verification-evidence] textarea',segment:'[data-review-field="segment"] input',location:'[data-city-field]',contact:'input[type="tel"]'}
+  const target=selectors[field]?form.current?.querySelector<HTMLElement>(selectors[field]):null
+  if(target)revealField(target)
+ }
+ return <WorkflowForm className="lead-details" onInvalidCapture={invalid} onInputCapture={changed} onSubmit={async e=>{e.preventDefault();if(busy)return;form.current=e.currentTarget
+  const profileDraft=draft.profile
+  const changedVerification=(['verification_code','verification_criteria','verification_note'] as const).some(key=>profileDraft[key]!==lead?.profile[key])
+  const problem=changedVerification?verifyLead({code:profileDraft.verification_code,criteria:profileDraft.verification_criteria,note:profileDraft.verification_note,segment:draft.segment,city:draft.city,hasContact:(['whatsapp','website','instagram','contactInfo'] as const).some(key=>Boolean(profileDraft[key]))}):undefined
+  if(problem){showError(problem.message,problem.field);return}
+  setBusy(true);setMessage('');try{const profile=Object.fromEntries(Object.entries(draft.profile).filter(([key,value])=>editableProfile.has(key)&&(typeof value==='string'||key==='services'&&Array.isArray(value)&&value.every(v=>typeof v==='string'))));const r=await save({...draft,profile:{...profile,...(profile.origin_id&&profile.origin_id!=='other'?{origin_other:''}:{})}},revision,reviewField?{field:reviewField,confirmed}:undefined);if(!live.current){if(r?.status==='saved')clearDraft();return}if(!r)throw Error();if(r.status==='conflict'){setConfirmed(false);setPreviousDraft(draft);setDraft({name:r.current.name,segment:r.current.segment,city:r.current.city,notes:r.current.notes,profile:{...r.current.profile}});setRevision(r.current.revision??0);setConflict(true);setMessage('Outra sessão alterou a ficha. Os dados atuais foram carregados. Revise antes de salvar novamente.')}else{setRevision(r.current.revision??0);setConflict(false);setPreviousDraft(undefined);setEntry({draft:initial(r.current),revision:r.current.revision??0,dirty:false});if(!lead)clearDraft();setMessage('Ficha salva.');onSaved(r.current)}}catch(err){if(live.current){const issue=leadSaveError(err);showError(issue.message,issue.field)}}finally{if(live.current)setBusy(false)}}}>
   {validation&&<p role="alert">{validation}</p>}
   {entry.dirty&&<p className="draft-note" role="status">Rascunho não salvo · mantido nesta sessão e neste espaço.</p>}
   {!allowed&&<p role="status">Seu papel permite consulta. A edição da ficha exige Administração ou Comercial.</p>}
@@ -60,10 +73,10 @@ export function LeadDetails({lead,solutions,allowed,save,onSaved,classifications
   <SecondaryFields title="Contexto comercial"><div className="pilot-fields">
    <div data-review-field="origin"><ClassificationSelect label="Origem da oportunidade" kind="origin" items={classifications} value={draft.profile.origin_id??''} on={id=>setDraft({...draft,profile:{...draft.profile,origin_id:id,origin:option('origin',id)?.label??draft.profile.origin}})}/></div>
    {draft.profile.origin_id==='other'&&<label>Especificar outra origem<input required value={draft.profile.origin_other??''} onChange={e=>profile('origin_other',e.target.value)}/></label>}
-   <label>Verificação cadastral<select value={draft.profile.verification_code??''} onChange={e=>profile('verification_code',e.target.value)}><option value="">Não avaliado (sem decisão registrada)</option>{verificationOptions.map(([code,label])=><option key={code} value={code}>{label}</option>)}</select></label>
+   <label data-verification>Verificação cadastral<select value={draft.profile.verification_code??''} onChange={e=>profile('verification_code',e.target.value)}><option value="">Não avaliado (sem decisão registrada)</option>{verificationOptions.map(([code,label])=><option key={code} value={code}>{label}</option>)}</select></label>
    <p className="view-hint">Não avaliado: sem conferência. Pendente: aguarda informação. Parcial: parte dos critérios conferida. Conferido: identidade, localização e contato conferidos com evidência. Isso não indica interesse nem qualificação comercial.</p>
    {show.criteria&&<fieldset><legend>Critérios cadastrais conferidos</legend>{verificationChecks.map(([key,label])=><label className="checkline" key={key}><input type="checkbox" checked={checks.includes(key)} onChange={e=>profile('verification_criteria',(e.target.checked?[...checks,key]:checks.filter(k=>k!==key)).join(','))}/>{label}</label>)}</fieldset>}
-   {show.evidence&&<ExpandingTextarea label={show.evidence} required={draft.profile.verification_code==='checked'} value={draft.profile.verification_note??''} on={v=>profile('verification_note',v)}/>}
+   {show.evidence&&<div data-verification-evidence><ExpandingTextarea label={show.evidence} required={draft.profile.verification_code==='checked'} value={draft.profile.verification_note??''} on={v=>profile('verification_note',v)}/></div>}
    {'verification_at' in draft.profile&&<p className="view-hint">Última decisão de verificação: {String(draft.profile.verification_at)}. Autor registrado no histórico autorizado.</p>}
    <ExpandingTextarea label="Necessidades identificadas" value={draft.profile.needs??''} on={v=>profile('needs',v)}/>
   </div></SecondaryFields>

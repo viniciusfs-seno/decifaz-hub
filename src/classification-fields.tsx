@@ -1,21 +1,9 @@
-import {useId,useLayoutEffect,useRef,useState,type ReactNode} from 'react'
+import {useId,useLayoutEffect,useRef} from 'react'
 import type {Classification} from './commercial-classifications'
 import type {WorkspacePerson} from './workspace-people'
 import {brazilianPhone,internationalPhone} from './brazilian-contact'
 import {MarkdownText} from './markdown-text'
-type Option={id:string;label:string;hint?:string}
-// One searchable field (input + datalist) instead of a search box next to a select. Typed text must match an option.
-function SearchSelect({label,options,value,on,empty,note,required=false}:{label:string;options:Option[];value:string;on:(id:string)=>void;empty:string;note?:ReactNode;required?:boolean}){
- const id=useId(),ref=useRef<HTMLInputElement>(null)
- // Repeated names get a number, so each text maps to exactly one id.
- const named=options.map((o,i)=>{const before=options.slice(0,i).filter(x=>x.label===o.label).length;return {...o,text:before?o.label+' ('+(before+1)+')':o.label}})
- const current=named.find(o=>o.id===value)?.text??'',[text,setText]=useState(current),[shown,setShown]=useState(current)
- // A selection made elsewhere (conflict reload, draft restore) replaces the typed text.
- if(shown!==current){setShown(current);setText(current)}
- const key=(v:string)=>v.trim().toLocaleLowerCase('pt-BR'),invalid=!!text.trim()&&!named.some(o=>key(o.text)===key(text))
- useLayoutEffect(()=>{ref.current?.setCustomValidity(invalid?'Escolha uma opção da lista ou apague o texto.':'')},[invalid])
- return <div className="field search-select"><label htmlFor={id}>{label}</label><input ref={ref} id={id} list={id+'-list'} required={required} autoComplete="off" placeholder={empty} value={text} aria-describedby={note?id+'-note':undefined} onChange={e=>{const v=e.target.value;setText(v);if(!v.trim())on('');else{const match=named.find(o=>key(o.text)===key(v));if(match)on(match.id)}}}/><datalist id={id+'-list'}>{named.map(o=><option key={o.id} data-id={o.id} value={o.text} label={o.hint}/>)}</datalist>{note&&<small id={id+'-note'}>{note}</small>}</div>
-}
+import {SearchSelect} from './search-select'
 export function ClassificationSelect({label,kind,items,value,on,required=false}:{label:string;kind:Classification['kind'];items:Classification[];value:string;on:(id:string)=>void;required?:boolean}){
  const rows=items.filter(c=>c.kind===kind&&(c.active||c.id===value)),parents=items.filter(c=>c.kind===kind&&!c.parent_id)
  // Children follow their parent and carry its name as a hint, so no group name repeats as an option.

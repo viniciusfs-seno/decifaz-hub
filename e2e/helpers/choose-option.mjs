@@ -1,6 +1,9 @@
-// Picks an option of a searchable field (input + datalist) by its id, typing the text the user would see.
-export async function chooseOption(field,id){
- const text=await field.evaluate((el,id)=>el.list?.querySelector(`option[data-id="${CSS.escape(id)}"]`)?.value,id)
- if(text===undefined)throw Error('Opção ausente: '+id)
- await field.fill(text)
+// Exercises the same opening and explicit choice used by the portal.
+export async function chooseOption(field,id,query){
+ field=field.and(field.page().getByRole('combobox'))
+ const listId=await field.getAttribute('aria-controls')
+ await field.click()
+ if(query!==undefined)await field.fill(query)
+ const option=field.page().getByRole('listbox').and(field.page().locator('[id='+JSON.stringify(listId)+']')).locator('[role="option"][data-id='+JSON.stringify(id)+']')
+ await option.click()
 }
