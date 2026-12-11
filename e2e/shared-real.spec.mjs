@@ -115,7 +115,7 @@ test('membros compartilham chamados e lançamentos financeiros com isolamento',a
   const secondPage=await other.newPage()
   await open(secondPage,second.session)
   await secondPage.getByRole('button',{name:'Agenda operacional',exact:true}).click()
-  await secondPage.getByRole('button',{name:'Concluir Ajuste E2E',exact:true}).click()
+  await secondPage.getByRole('combobox',{name:'Situação de Ajuste E2E',exact:true}).selectOption('Concluída')
   const completion=secondPage.getByRole('dialog')
   await completion.getByLabel('Resultado da atividade',{exact:true}).fill('Ajuste fictício concluído.')
   await completion.getByRole('button',{name:'Concluir atividade',exact:true}).click()
