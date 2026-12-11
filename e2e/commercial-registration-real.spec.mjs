@@ -111,7 +111,7 @@ test('Cadastro: seletor por teclado e validação parcial sem perder o rascunho'
   await segment.press('Enter')
   await expect(segment).toHaveValue('Alimentação')
   await page.getByRole('button',{name:'Contexto comercial',exact:true}).click()
-  const verification=page.getByLabel('Verificação cadastral',{exact:true})
+  const verification=page.getByRole('combobox',{name:'Verificação cadastral',exact:true})
   await verification.selectOption('partial')
   await page.getByRole('button',{name:'Contexto comercial',exact:true}).click()
   const saves=[]
