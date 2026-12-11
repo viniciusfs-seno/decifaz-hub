@@ -67,7 +67,9 @@ export function AddressLocation({value,onChange,required,business,streetLookup,i
     if(ibge&&ibge!==now.value.municipality_id)patch.municipality_id=ibge
     if(Object.keys(patch).length)edit(patch,false)
     const rest=rows.filter(row=>Boolean(streetLookup&&row.fields.street||row.fields.city!==city||row.fields.uf!==uf))
-    setResults(rest.length?{kind,rows:rest,snapshot:{...snapshot,...patch},edits:{...edits.current},identity}:null)
+    const suggestionVersions={...versions}
+    for(const field of Object.keys(patch) as (keyof AddressFields)[])suggestionVersions[field]=edits.current[field]
+    setResults(rest.length?{kind,rows:rest,snapshot:{...snapshot,...patch},edits:suggestionVersions,identity}:null)
     const differs=first.fields.city&&(first.fields.city!==city||first.fields.uf!==uf)
     setNotice([patch.uf||patch.city?`Preenchido pelo CEP: ${[patch.uf&&'UF',patch.city&&'cidade'].filter(Boolean).join(' e ')}.`:differs?`O CEP indica ${first.fields.city} · ${first.fields.uf}. Mantivemos a UF e a cidade informadas.`:'CEP confirmado.',rest.length?'Escolha o endereço sugerido para completar logradouro e bairro.':''].filter(Boolean).join(' '))
     return

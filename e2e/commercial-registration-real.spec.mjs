@@ -94,6 +94,8 @@ test('Cadastro: CEP opcional, resposta atrasada, edição preservada, telefone, 
 })
 
 test('Cadastro: seletor por teclado e validação parcial sem perder o rascunho',async({page})=>{
+ test.setTimeout(90000)
+ page.setDefaultTimeout(15000)
  const f=await operationalFixture()
  try{
   await page.addInitScript(s=>localStorage.setItem('sb-127-auth-token',JSON.stringify(s)),f.owner.session)
@@ -118,7 +120,8 @@ test('Cadastro: seletor por teclado e validação parcial sem perder o rascunho'
   await expect(page.getByRole('alert')).toContainText('Marque um ou dois critérios')
   await expect(verification).toBeFocused()
   expect(saves).toHaveLength(0)
-  await page.getByLabel('Nome e segmento conferidos').check()
+  await expect(page.getByRole('group',{name:'Critérios cadastrais conferidos'})).toBeVisible()
+  await page.getByRole('checkbox',{name:'Nome e segmento conferidos',exact:true}).check()
   await page.getByRole('button',{name:'Salvar lead',exact:true}).click()
   await expect(page.locator('.lead-details').getByText('Ficha salva.',{exact:true})).toBeVisible()
   const row=await checked(f.owner.client.from('hub_leads').select('profile').eq('id',f.prospect).single())

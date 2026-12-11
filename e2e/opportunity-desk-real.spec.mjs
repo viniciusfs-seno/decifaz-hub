@@ -15,7 +15,7 @@ test('Mesa comercial: cadastro curto, contexto, rascunho, diagnóstico, celular 
   await dialog.getByText('Localização da sede (opcional)',{exact:true}).click()
   // Rosario also matches Rosário (MA) without accents. Load the IBGE list before changing countries.
   await dialog.getByLabel('Cidade',{exact:true}).fill('Rosário')
-  await expect(dialog.getByRole('listbox',{name:'Opções disponíveis',exact:true}).getByRole('option',{name:/Rosário.*MA/})).toBeVisible()
+  await expect(dialog.getByRole('listbox',{name:'Opções disponíveis',exact:true}).getByRole('option',{name:"Rosário MA",exact:true})).toBeVisible()
   await chooseOption(dialog.getByRole('combobox',{name:'País',exact:true}),'AR')
   await dialog.getByRole('combobox',{name:'Sede física',exact:true}).selectOption('physical')
   await dialog.getByLabel('Localidade',{exact:true}).fill('Rosario')
