@@ -1,3 +1,4 @@
+import {chooseOption} from './helpers/choose-option.mjs'
 import {test,expect} from '@playwright/test'
 import {operationalFixture,checked} from './helpers/operational-fixture.mjs'
 import {sql} from './helpers/local-db.mjs'
@@ -14,11 +15,11 @@ test('Mesa comercial: cadastro curto, contexto, rascunho, diagnóstico, celular 
   await dialog.getByText('Localização da sede (opcional)',{exact:true}).click()
   // Rosario also matches Rosário (MA) without accents. Load the IBGE list before changing countries.
   await dialog.getByLabel('Cidade',{exact:true}).fill('Rosário')
-  await expect(dialog.locator('datalist option[value="Rosário"]')).toBeAttached()
-  await dialog.getByRole('combobox',{name:'País',exact:true}).selectOption('AR')
+  await expect(dialog.getByRole('listbox',{name:'Opções disponíveis',exact:true}).getByRole('option',{name:"Rosário MA",exact:true})).toBeVisible()
+  await chooseOption(dialog.getByRole('combobox',{name:'País',exact:true}),'AR')
   await dialog.getByRole('combobox',{name:'Sede física',exact:true}).selectOption('physical')
   await dialog.getByLabel('Localidade',{exact:true}).fill('Rosario')
-  await dialog.getByLabel('Província ou Cidade Autônoma').fill('Santa Fe')
+  await dialog.getByLabel('Província ou Cidade Autônoma',{exact:true}).fill('Santa Fe')
   await dialog.getByLabel('Código postal argentino (CPA)').fill('S2000ABC')
   const creation=page.waitForResponse(response=>response.request().method()==='POST'&&new URL(response.url()).pathname.endsWith('/rpc/hub_save_opportunity'))
   await dialog.getByRole('button',{name:'Criar oportunidade',exact:true}).click()
@@ -57,5 +58,37 @@ test('Encerrar negociação omite plano recolhido, cancela só seus acompanhamen
   await page.addInitScript(s=>localStorage.setItem('sb-127-auth-token',JSON.stringify(s)),f.owner.session);await page.goto('/');await page.getByRole('navigation').getByRole('button',{name:'Triagem comercial',exact:true}).click();await page.getByRole('button',{name:'Encerramento fictício',exact:true}).click();await page.getByLabel('Programar próxima ação').check();await page.getByLabel('Próxima ação',{exact:true}).fill('Rascunho que deixa de ser aplicável');await page.getByLabel('Situação atual').selectOption('no_fit');await expect(page.getByLabel('Prazo da ação')).toHaveCount(0);await page.getByLabel('Motivo ou contexto').fill('Sem aderência conforme revisão fictícia');await page.getByRole('button',{name:'Salvar negociação',exact:true}).click();await expect(page.getByText('Outra sessão alterou a negociação.',{exact:false})).toHaveCount(0)
   await expect.poll(async()=>{const d=await checked(f.second.client.rpc('hub_opportunity_detail',{w:f.workspace,o:op.id}));return d.opportunity.status}).toBe('no_fit');const d=await checked(f.second.client.rpc('hub_opportunity_detail',{w:f.workspace,o:op.id}));expect(d.activities).toHaveLength(2);expect(d.activities.every(a=>a.status==='Cancelada')).toBe(true)
   const other=await checked(f.second.client.from('hub_activities').select('status').eq('lead_id',f.prospect).eq('opportunity_id',f.prospect));expect(other.every(a=>a.status==='Pendente')).toBe(true)
+ }finally{await f.cleanup()}
+})
+
+test('Ficha abre oportunidades da própria empresa e retorna ao recorte com foco',async({page})=>{
+ const f=await operationalFixture()
+ try{
+  sql(`insert into hub_private.journey_settings values('${f.workspace}',true)`)
+  const create=async(company,title)=>checked(f.owner.client.rpc('hub_save_opportunity',{w:f.workspace,o:null,expected_revision:null,operation_id:randomUUID(),body:{company_id:company,title}}))
+  await create(f.prospect,'Negócio fictício da ficha')
+  await create(f.lead,'Negócio fictício de outro cliente')
+  await page.addInitScript(s=>localStorage.setItem('sb-127-auth-token',JSON.stringify(s)),f.owner.session)
+  await page.goto('/')
+  await page.getByRole('navigation').getByRole('button',{name:'Captação e CRM',exact:true}).click()
+  await page.getByRole('button',{name:'Studio Aurora · fictício',exact:true}).click()
+  const panel=page.getByRole('region',{name:'Negócios',exact:true})
+  await panel.getByRole('button',{name:'Todas as situações'}).click()
+  const deal=panel.getByRole('button',{name:'Negócio fictício da ficha'})
+  await expect(deal).toBeVisible()
+  await expect(panel.getByText('Negócio fictício de outro cliente')).toHaveCount(0)
+  await deal.click()
+  await expect(page.getByRole('heading',{name:'Negócio fictício da ficha',exact:true})).toBeVisible()
+  await page.getByRole('button',{name:'Voltar à ficha',exact:true}).click()
+  await expect(panel.getByRole('button',{name:'Todas as situações'})).toHaveAttribute('aria-pressed','true')
+  await expect(deal).toBeFocused()
+  await panel.getByRole('button',{name:'Nova oportunidade desta empresa'}).click()
+  const dialog=page.getByRole('dialog',{name:'Nova oportunidade'})
+  await expect(dialog.getByLabel('Cadastrar uma nova empresa')).toHaveCount(0)
+  await dialog.getByLabel('Nome da negociação').fill('Segundo negócio fictício')
+  await dialog.getByRole('button',{name:'Criar oportunidade',exact:true}).click()
+  await expect(page.getByRole('heading',{name:'Segundo negócio fictício',exact:true})).toBeVisible()
+  const [row]=await checked(f.owner.client.from('hub_opportunities').select('lead_id').eq('workspace_id',f.workspace).eq('title','Segundo negócio fictício'))
+  expect(row.lead_id).toBe(f.prospect)
  }finally{await f.cleanup()}
 })

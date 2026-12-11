@@ -4,7 +4,7 @@ import type {SupabaseClient} from '@supabase/supabase-js'
 import type {SharedActivity} from './shared-operational'
 import {businessDay} from './shared-operational'
 import type {Lead} from './domain'
-import {DraftRecovery} from './portal-patterns'
+import {DraftRecovery,SecondaryFields} from './portal-patterns'
 import {Dialog,Field,OptionGroup} from './ui'
 type Assignee={id:string;name:string}
 export function ActivityEditor({client,workspace,item,leadId='',projectId='',leads,close,saved,initialStatus}:{client:SupabaseClient;workspace:string;item?:SharedActivity;leadId?:string;projectId?:string;leads:Lead[];close:()=>void;saved:()=>void;initialStatus?:string}){
@@ -27,13 +27,20 @@ export function ActivityEditor({client,workspace,item,leadId='',projectId='',lea
    saved();close()
   }catch{setMessage('Conexão indisponível. Tente novamente; a mesma gravação não será duplicada.')}finally{setBusy(false)}
  }
- return <Dialog title={item?'Editar acompanhamento':'Nova atividade'} subtitle="Reagende, atribua um responsável e registre o resultado." onClose={close} wide><WorkflowForm onSubmit={e=>{e.preventDefault();void save()}}><fieldset className="dialog-body" disabled={busy}>
+ const completing=Boolean(item)&&initialStatus==='Concluída'&&status==='Concluída'
+ const resultField=<Field label="Resultado da atividade" type="area" value={result} on={setResult}/>
+ const identification=<>
+  <Field label="Título da atividade" required value={title} on={setTitle}/>
+  {picker('Conta responsável',assigned,setAssigned,setOwner)}
+  <div className="fields"><Field label="Responsável registrado" required value={owner} on={setOwner}/><Field label="Prazo da atividade" type="date" value={due} on={setDue}/></div>
+  <OptionGroup label="Situação da atividade" options={['Pendente','Em andamento','Concluída','Cancelada']} value={status} on={setStatus}/>
+ </>
+ return <Dialog title={initialStatus==='Concluída'?'Concluir atividade':item?'Editar acompanhamento':'Nova atividade'} subtitle={completing?'Registre o resultado quando for útil.':'Reagende, atribua um responsável e registre o resultado.'} onClose={close} wide><WorkflowForm onSubmit={e=>{e.preventDefault();void save()}}><fieldset className="dialog-body" disabled={busy}>
   {!item&&!leadId&&<label>Estabelecimento<select required value={lead} onChange={e=>setLead(e.target.value)}><option value="">Selecionar</option>{leads.map(l=><option value={l.id} key={l.id}>{l.name}</option>)}</select></label>}
-  <Field label="Título da atividade" required value={title} on={setTitle}/>{picker('Conta responsável',assigned,setAssigned,setOwner)}<div className="fields"><Field label="Responsável registrado" required value={owner} on={setOwner}/><Field label="Prazo da atividade" type="date" value={due} on={setDue}/></div>
-  <OptionGroup label="Situação da atividade" options={['Pendente','Em andamento','Concluída','Cancelada']} value={status} on={setStatus}/><Field label="Resultado da atividade" type="area" value={result} on={setResult}/>
+  {completing?<><p>{title}</p>{resultField}<SecondaryFields title="Título, responsável, prazo e situação">{identification}</SecondaryFields></>:<>{identification}{resultField}</>}
   {item&&status==='Concluída'&&item.status!=='Concluída'&&<label><input type="checkbox" checked={follow} onChange={e=>setFollow(e.target.checked)}/>Criar próximo acompanhamento nesta conclusão</label>}
   {follow&&status==='Concluída'&&<section><h3>Próximo acompanhamento</h3><Field label="Título do próximo acompanhamento" required value={nextTitle} on={setNextTitle}/>{picker('Conta do próximo responsável',nextAssigned,setNextAssigned,setNextOwner)}<div className="fields"><Field label="Responsável do próximo acompanhamento" required value={nextOwner} on={setNextOwner}/><Field label="Prazo do próximo acompanhamento" required type="date" value={nextDue} on={setNextDue}/></div><p>Mesmo estabelecimento e projeto. A conclusão e o acompanhamento serão confirmados juntos.</p></section>}
   {directoryError&&<p role="alert">Não foi possível carregar integrantes. Feche e tente novamente para atribuir uma conta; responsáveis em texto continuam disponíveis.</p>}
   <p className="muted">“Minhas atividades” inclui somente vínculos explícitos com sua conta. Nomes antigos permanecem preservados, sem associação automática.</p>{message&&<p role="alert">{message}</p>}
- {recover&&<DraftRecovery restore={recover}/>}</fieldset><div className="dialog-foot"><button type="button" className="button" onClick={close}>Cancelar</button><button className="button primary" disabled={busy}>{busy?'Salvando…':'Salvar acompanhamento'}</button></div></WorkflowForm></Dialog>
+ {recover&&<DraftRecovery restore={recover}/>}</fieldset><div className="dialog-foot"><button type="button" className="button" onClick={close}>Cancelar</button><button className="button primary" disabled={busy}>{busy?'Salvando…':initialStatus==='Concluída'&&status==='Concluída'?'Concluir atividade':'Salvar acompanhamento'}</button></div></WorkflowForm></Dialog>
 }
