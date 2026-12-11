@@ -99,7 +99,7 @@ test('Perfil argentino no celular preserva revisão, privacidade e fallback manu
   await page.route('https://apis.datos.gob.ar/georef/api/v2.0/localidades?**',route=>route.fulfill({json:{localidades:[{nombre:'Buenos Aires',provincia:{nombre:'Ciudad Autónoma de Buenos Aires'}}]}}),{times:1})
   await page.getByLabel('Localidade',{exact:true}).fill('Buenos A')
   await page.getByRole('list',{name:'Sugestões de localização'}).getByRole('button').press('Enter')
-  await expect(page.getByLabel('Província ou Cidade Autônoma')).toHaveValue('Ciudad Autónoma de Buenos Aires')
+  await expect(page.getByLabel('Província ou Cidade Autônoma',{exact:true})).toHaveValue('Ciudad Autónoma de Buenos Aires')
   await expect(page.getByLabel('Localidade',{exact:true})).toHaveValue('Buenos Aires')
   await page.getByLabel('Código postal argentino (CPA)',{exact:true}).fill('c1000abc')
   await page.getByRole('button',{name:'Continuar',exact:true}).press('Enter')

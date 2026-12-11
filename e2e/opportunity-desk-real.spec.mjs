@@ -19,7 +19,7 @@ test('Mesa comercial: cadastro curto, contexto, rascunho, diagnóstico, celular 
   await chooseOption(dialog.getByRole('combobox',{name:'País',exact:true}),'AR')
   await dialog.getByRole('combobox',{name:'Sede física',exact:true}).selectOption('physical')
   await dialog.getByLabel('Localidade',{exact:true}).fill('Rosario')
-  await dialog.getByLabel('Província ou Cidade Autônoma').fill('Santa Fe')
+  await dialog.getByLabel('Província ou Cidade Autônoma',{exact:true}).fill('Santa Fe')
   await dialog.getByLabel('Código postal argentino (CPA)').fill('S2000ABC')
   const creation=page.waitForResponse(response=>response.request().method()==='POST'&&new URL(response.url()).pathname.endsWith('/rpc/hub_save_opportunity'))
   await dialog.getByRole('button',{name:'Criar oportunidade',exact:true}).click()
