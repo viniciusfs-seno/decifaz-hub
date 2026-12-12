@@ -219,7 +219,6 @@ test('Seletor da empresa usa a busca autorizada e descarta resposta atrasada',as
  const f=await operationalFixture()
  try{
   sql(`insert into hub_private.journey_settings values('${f.workspace}',true)`)
-  await checked(f.owner.client.rpc('hub_set_product_tour',{version:'portal-intro-v1',outcome:'skipped'}))
   page.setDefaultTimeout(15000)
   await page.addInitScript(session=>localStorage.setItem('sb-127-auth-token',JSON.stringify(session)),f.owner.session)
   await page.goto('/')

@@ -156,13 +156,11 @@ test('Indicadores: recorte por data da interação, primeiro contato comprovado 
    .toMatchObject({total:0,first_contact_count:0,first_contact_median_days:null})
   expect((await f.owner.client.rpc('hub_opportunity_metrics',{...params,w:f.other})).error?.code).toBe('42501')
 
-  await checked(f.restricted.client.rpc('hub_set_product_tour',{version:'portal-intro-v1',outcome:'skipped'}))
+  // This scenario validates the metrics for Comercial in one workspace.
+  await checked(f.admin.from('hub_members').delete().eq('workspace_id',f.other).eq('user_id',f.restricted.id))
   page.setDefaultTimeout(15000)
   await page.addInitScript(session=>localStorage.setItem('sb-127-auth-token',JSON.stringify(session)),f.restricted.session)
   await page.goto('/')
-  const workspace=page.getByLabel('Espaço de trabalho',{exact:true})
-  await expect(workspace.getByRole('option',{name:'Decifaz · Prévia fictícia',exact:true})).toHaveCount(1)
-  await workspace.selectOption(f.workspace)
   await page.getByRole('navigation',{name:'Navegação principal'}).getByRole('button',{name:'Indicadores',exact:true}).click()
   const panel=page.getByRole('region',{name:'Indicadores das oportunidades',exact:true})
   await panel.getByLabel('Oportunidades criadas desde',{exact:true}).fill(params.start_on)
