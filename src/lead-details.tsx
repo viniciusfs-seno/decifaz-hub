@@ -2,7 +2,7 @@ import {regularizationLabels,type RegularizationField} from './regularization'
 import {revealField} from './workflow-form'
 import {WorkflowForm} from './workflow-form'
 import {leadSaveError,verifyLead} from './lead-save-validation'
-import {useEffect,useRef,useState} from 'react'
+import {useEffect,useId,useRef,useState} from 'react'
 import {useSessionDraft} from './session-drafts'
 import {useInvalidField} from './form-guidance'
 import type {PilotLead} from './pilot-journey'
@@ -38,6 +38,7 @@ export function LeadDetails({lead,solutions,allowed,save,onSaved,classifications
  const terms=clientTerms(draft.profile.client_kind),show=visibleFields(draft.profile),original=visibleFields(lead?.profile??{})
  // Rules apply to values edited here, as in the database: a legacy value never blocks saving.
  const badCnpj=show.cnpj&&!!draft.profile.cnpj&&draft.profile.cnpj!==lead?.profile.cnpj&&!validCnpj(draft.profile.cnpj)
+ const cuitHelpId=useId()
  const cuit=String(draft.profile.cuit??'')
  const badCuit=show.cuit&&cuit!==''&&cuit!==lead?.profile.cuit&&!validCuit(cuit)
  function showError(message:string,field?:string){
@@ -64,7 +65,10 @@ export function LeadDetails({lead,solutions,allowed,save,onSaved,classifications
   <SecondaryFields title="Identificação e formalização"><div className="pilot-fields">
    <label>Formalização<select value={draft.profile.legal_form??''} onChange={e=>profile('legal_form',e.target.value)}><option value="">Não informado</option>{legalForms.map(([id,label])=><option key={id} value={id}>{id==='pj'&&draft.profile.country&&draft.profile.country!=='BR'?'Pessoa jurídica':label}</option>)}</select></label>
    {show.cnpj&&<label>CNPJ<input ref={el=>el?.setCustomValidity(badCnpj?'CNPJ inválido. Confira os 14 caracteres e os dígitos verificadores.':'')} autoComplete="off" value={draft.profile.cnpj??''} onChange={e=>profile('cnpj',e.target.value)}/></label>}
-   {show.cuit&&<label className="field">CUIT (opcional)<input inputMode="numeric" autoComplete="off" maxLength={24} value={cuit} ref={el=>el?.setCustomValidity(badCuit?'Confira os 11 dígitos do CUIT.':'')} onChange={e=>profile('cuit',e.target.value)}/><small>Informe o número já conhecido, com ou sem hífens.</small></label>}
+   {show.cuit&&<div>
+    <label className="field">CUIT (opcional)<input aria-describedby={cuitHelpId} inputMode="numeric" autoComplete="off" maxLength={24} value={cuit} ref={el=>el?.setCustomValidity(badCuit?'Confira os 11 dígitos do CUIT.':'')} onChange={e=>profile('cuit',e.target.value)}/></label>
+    <small id={cuitHelpId}>Informe o número já conhecido, com ou sem hífens.</small>
+   </div>}
    {show.legalName&&<label>Razão social<input value={draft.profile.legal_name??''} onChange={e=>profile('legal_name',e.target.value)}/></label>}
    {show.registry&&<label>Registro profissional<input value={draft.profile.professional_registry??''} onChange={e=>profile('professional_registry',e.target.value)}/></label>}
   </div><p className="view-hint">Campos ocultos não apagam o que já foi registrado.</p></SecondaryFields>
