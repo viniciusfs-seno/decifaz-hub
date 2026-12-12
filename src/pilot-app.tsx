@@ -57,6 +57,7 @@ import {ProposalEditor,Proposals} from './proposals'
 import {loadFinance,SharedFinance} from './pilot-finance'
 import {ProjectSupport} from './project-support'
 import {loadProjects,SharedProjects,SharedProjectEditor,type SharedProject} from './pilot-projects'
+import {ProjectRegimes} from './project-regimes'
 import {fullLead,fullTriage,leadColumns,loadMeetings,loadProposals,saveProposal,saveMeeting,saveTriage,type PilotLead,type TriageRow} from './pilot-journey'
 
 const url=import.meta.env.VITE_SUPABASE_URL
@@ -512,6 +513,7 @@ function SharedCrm({openProfile,userId:currentUser}:{openProfile?:()=>void;userI
      .eq('workspace_id',workspace).eq('proposal_id',activeProject.proposal_id).select('proposal_id').single())}
     support={<ProjectSupport readOnly={!can(role,'projects',true)} client={client!} workspace={workspace} project={activeProject.proposal_id} revision={revision} busy={busy} write={write} projectName={()=>activeProject.approved.title}/>}
     meetings={commercialData.leads.find(l=>l.id===activeProject.lead_id)&&<ProjectMeetings key={workspace+activeProject.proposal_id+String(can(role,'projects',true))+String(can(role,'finance'))} client={client!} workspace={workspace} project={activeProject} contracts={contractRows} lead={commercialData.leads.find(l=>l.id===activeProject.lead_id)!} solutions={catalog} proposals={proposals} financial={can(role,'finance')} editable={can(role,'projects',true)} revision={revision} saved={()=>reload(v=>v+1)}/>}
+    regimes={can(role,'finance')&&<ProjectRegimes key={workspace+activeProject.proposal_id+String(administrator)} client={client!} workspace={workspace} project={activeProject.proposal_id} services={activeProject.approved.services} people={people} admin={administrator} refreshVersion={revision}/>}
     history={<RegistryTimeline key={workspace+String(can(role,'finance'))} client={client!} workspace={workspace} record={activeProject.proposal_id} revision={revision}/>}
    />}
   </>}
