@@ -77,3 +77,41 @@ test('Regime do projeto: revisão, aprovação administrativa e leitura financei
   await f.cleanup()
  }
 })
+test('Titularidade: parte de terceiros fica separada e estorno preserva a conferência',async({page})=>{
+ test.skip(process.env.HUB_REAL_E2E!=='1','Somente pilha local.')
+ test.setTimeout(120000)
+ const f=await operationalFixture()
+ try{
+  const read=()=>checked(f.owner.client.from('hub_receipts').select('*').eq('workspace_id',f.workspace).eq('proposal_id',f.proposal).single())
+  const receipt=await read()
+  const origin={w:f.workspace,p:f.proposal,k:receipt.kind,m:receipt.period,i:receipt.id}
+  const args={...origin,expected_revision:0,operation_id:randomUUID(),company:0,third_party:receipt.amount,reference:'Ata fictícia da destinação'}
+  const rpc=(user,params)=>user.client.rpc('hub_save_receipt_ownership',params)
+  expect((await rpc(f.restricted,args)).error?.code).toBe('42501')
+  expect((await rpc(f.owner,{...args,w:f.other})).error?.code).toBe('42501')
+  expect((await rpc(f.owner,{...args,company:0.01})).error?.code).toBe('22023')
+  const results=await Promise.all([checked(rpc(f.owner,args)),checked(rpc(f.second,{...args,operation_id:randomUUID()}))])
+  expect(results.map(item=>item.status).sort()).toEqual(['conflict','saved'])
+  expect(await read()).toEqual(receipt)
+  expect(await checked(f.restricted.client.from('hub_receipt_ownership_latest').select('*').eq('workspace_id',f.workspace))).toEqual([])
+
+  await page.addInitScript(session=>localStorage.setItem('sb-127-auth-token',JSON.stringify(session)),f.owner.session)
+  await page.goto('/')
+  await page.getByRole('navigation').getByRole('button',{name:'Financeiro',exact:true}).click()
+  await page.getByRole('button',{name:'Titularidade dos recebimentos',exact:true}).click()
+  await page.getByRole('combobox',{name:'Recebimento para conferir',exact:true}).selectOption({index:1})
+  await expect(page.getByText('Revisão 1 · Ata fictícia da destinação',{exact:true})).toBeVisible()
+  await page.getByRole('button',{name:'Preparar conferência',exact:true}).click()
+  await page.getByLabel('Valor de terceiros',{exact:true}).fill(String(receipt.amount-100))
+  await page.getByLabel('Referência da conferência',{exact:true}).fill('Conferência fictícia parcial')
+  await page.getByRole('button',{name:'Salvar conferência',exact:true}).click()
+  await expect(page.getByText('Conferência registrada.',{exact:true})).toBeVisible()
+  await expect(page.getByText('Revisão 2 · Conferência fictícia parcial',{exact:true})).toBeVisible()
+  expect(await read()).toEqual(receipt)
+  await checked(f.owner.client.rpc('hub_reverse_receipt',{...origin,reason:'Estorno fictício'}))
+  expect((await rpc(f.owner,{...args,expected_revision:2,operation_id:randomUUID()})).error?.code).toBe('22023')
+  const versions=await checked(f.owner.client.from('hub_receipt_ownership_versions').select('revision,third_party_amount')
+   .eq('workspace_id',f.workspace).eq('receipt_id',receipt.id).order('revision'))
+  expect(versions).toEqual([{revision:1,third_party_amount:receipt.amount},{revision:2,third_party_amount:receipt.amount-100}])
+ }finally{await f.cleanup()}
+})
