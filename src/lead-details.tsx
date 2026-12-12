@@ -24,7 +24,7 @@ export function LeadDetails({lead,solutions,allowed,save,onSaved,openExisting,cl
  const [possibleDuplicate,setPossibleDuplicate]=useState<{matches:SimilarLead[];next:boolean}>()
  const [acknowledged,setAcknowledged]=useState<string[]>([])
  const duplicateHeading=useRef<HTMLHeadingElement>(null),nameField=useRef<HTMLInputElement>(null)
- const form=useRef<HTMLFormElement>(null),live=useRef(true)
+ const form=useRef<HTMLFormElement>(null),live=useRef(true),focusNext=useRef(false)
  useEffect(()=>{live.current=true;return()=>{live.current=false}},[])
  const [entry,setEntry,clearDraft]=useSessionDraft('lead:'+(lead?.id??'new'),()=>({draft:initial(lead),revision:lead?.revision??null,dirty:false}))
  const {draft,revision}=entry
@@ -35,6 +35,11 @@ export function LeadDetails({lead,solutions,allowed,save,onSaved,openExisting,cl
  useEffect(()=>{if(!entry.dirty&&lead&&lead.revision!==entry.revision)setEntry({draft:initial(lead),revision:lead.revision??0,dirty:false})},[lead?.revision,entry.dirty])
  const [busy,setBusy]=useState(false),[message,setMessage]=useState(''),[conflict,setConflict]=useState(false)
  const [previousDraft,setPreviousDraft]=useState<ReturnType<typeof initial>>()
+ useEffect(()=>{
+  if(busy||!allowed||!focusNext.current)return
+  focusNext.current=false
+  nameField.current?.focus()
+ },[busy,allowed])
  useEffect(()=>{if(possibleDuplicate)duplicateHeading.current?.focus()},[possibleDuplicate])
  const profile=(key:string,value:string)=>setDraft({...draft,profile:{...draft.profile,[key]:value}})
  useEffect(()=>{if(!reviewField)return;const frame=requestAnimationFrame(()=>{const root=document.querySelector('.lead-details');const field=root?.querySelector<HTMLElement>(reviewField==='segment'?'[data-review-field="segment"] input':reviewField==='origin'?'[data-review-field="origin"] input':reviewField==='owner'?'[data-review-field="owner"] input':reviewField==='location'?'[data-city-field]':'input[type="tel"]');if(field)revealField(field)});return()=>cancelAnimationFrame(frame)},[reviewField])
@@ -84,8 +89,8 @@ export function LeadDetails({lead,solutions,allowed,save,onSaved,openExisting,cl
    if(!lead)clearDraft()
    if(form.current)markFormSaved(form.current)
    setMessage(next?'Cadastro salvo. Digite o nome do próximo.':'Ficha salva.')
+   focusNext.current=next
    onSaved(result.current,next)
-   if(next)requestAnimationFrame(()=>nameField.current?.focus())
   }catch(err){
    if(live.current){const issue=leadSaveError(err);showError(issue.message,issue.field)}
   }finally{if(live.current)setBusy(false)}
