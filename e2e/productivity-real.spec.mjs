@@ -20,6 +20,7 @@ test('Rotina comercial integrada: CSV até triagem, abordagem, conclusão, follo
   const duplicate=page.getByRole('row').filter({hasText:'2 · Studio Aurora'})
   await duplicate.getByRole('combobox',{name:'Ação da linha 2',exact:true}).selectOption('update')
   await duplicate.getByRole('combobox',{name:'Cadastro a atualizar na linha 2',exact:true}).selectOption(f.prospect)
+  await duplicate.getByRole('checkbox',{name:/^Site/}).check()
   await page.getByRole('button',{name:'Confirmar linhas selecionadas',exact:true}).click()
   await expect(page.getByRole('row').filter({hasText:'3 · Rotina CSV fictícia'})).toContainText('Criada')
   await nav(page,'Captação e CRM');await page.getByLabel('Buscar leads').fill('Rotina CSV')

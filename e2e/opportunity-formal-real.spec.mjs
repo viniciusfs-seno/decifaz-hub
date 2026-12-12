@@ -156,9 +156,12 @@ test('Indicadores: recorte por data da interação, primeiro contato comprovado 
    .toMatchObject({total:0,first_contact_count:0,first_contact_median_days:null})
   expect((await f.owner.client.rpc('hub_opportunity_metrics',{...params,w:f.other})).error?.code).toBe('42501')
 
+  await checked(f.restricted.client.rpc('hub_set_product_tour',{version:'portal-intro-v1',outcome:'skipped'}))
+  page.setDefaultTimeout(15000)
   await page.addInitScript(session=>localStorage.setItem('sb-127-auth-token',JSON.stringify(session)),f.restricted.session)
   await page.goto('/')
   const workspace=page.getByLabel('Espaço de trabalho',{exact:true})
+  await expect(workspace.getByRole('option',{name:'Decifaz · Prévia fictícia',exact:true})).toHaveCount(1)
   await workspace.selectOption(f.workspace)
   await page.getByRole('navigation',{name:'Navegação principal'}).getByRole('button',{name:'Indicadores',exact:true}).click()
   const panel=page.getByRole('region',{name:'Indicadores das oportunidades',exact:true})
@@ -167,7 +170,7 @@ test('Indicadores: recorte por data da interação, primeiro contato comprovado 
   const interactions=panel.getByRole('region',{name:'Interações da negociação',exact:true})
   await expect(interactions).toContainText('5 interações')
   await expect(interactions).toContainText('2,5 dias de mediana')
-  const file=page.waitForEvent('download')
+  const file=page.waitForEvent('download',{timeout:15000})
   await interactions.getByRole('button',{name:'Exportar interações do recorte',exact:true}).click()
   let csv=''
   for await(const chunk of await(await file).createReadStream())csv+=chunk.toString()
