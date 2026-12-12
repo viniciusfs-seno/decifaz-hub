@@ -333,11 +333,12 @@ function SharedCrm({openProfile,userId:currentUser}:{openProfile?:()=>void;userI
   if(!ready||!workspace)return
   let live=true,request=0
   async function restoreRecord(){
-   const match=location.hash.match(/^#estabelecimento\/([0-9a-f-]{36}|novo)$/i),current=++request
+   const requestedHash=location.hash
+   const match=requestedHash.match(/^#estabelecimento\/([0-9a-f-]{36}|novo)$/i),current=++request
    if(!match){if(recordContext.current.page==='ficha'){setShowForm(false);setSelected('');setEditor(null);setPage(recordContext.current.returnPage==='ficha'?'crm':recordContext.current.returnPage)}return}
    if(match[1]==='novo'){setReturnPage('crm');select();return}
    const result=await client!.from('hub_leads').select(leadColumns).eq('workspace_id',workspace).eq('id',match[1]).maybeSingle()
-   if(!live||request!==current)return
+   if(!live||request!==current||location.hash!==requestedHash)return
    if(result.error||!result.data){setError('Não foi possível abrir o estabelecimento neste espaço. Volte ao CRM e tente novamente.');setPage('crm');setShowForm(false);return}
    const item=result.data as PilotLead;setLeads(rows=>[...rows.filter(row=>row.id!==item.id),item]);setReturnPage('crm');select(item)
   }

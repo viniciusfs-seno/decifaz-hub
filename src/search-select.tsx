@@ -6,23 +6,24 @@ export const normalizeOption=(text:string)=>text.normalize('NFD').replace(/\p{M}
 
 type Props={
  label:string;options:SearchOption[];value:string;on:(value:string)=>void
- empty?:string;note?:ReactNode;required?:boolean;clearable?:boolean
+ empty?:string;note?:ReactNode;required?:boolean;clearable?:boolean;selectedLabel?:string
+ remote?:{search:(text:string)=>void;status:'loading'|'ready'|'error';retry:()=>void}
  manual?:{text:string;onText:(text:string)=>void}
  inputProps?:{autoComplete?:string;maxLength?:number;'data-city-field'?:boolean}
 }
 
-export function SearchSelect({label,options,value,on,empty,note,required,manual,inputProps,clearable=true}:Props){
+export function SearchSelect({label,options,value,on,empty,note,required,manual,inputProps,selectedLabel,remote,clearable=true}:Props){
  const id=useId(),ref=useRef<HTMLInputElement>(null),list=useRef<HTMLUListElement>(null)
- const current=manual?.text??options.find(option=>option.id===value)?.label??''
+ const current=manual?.text??options.find(option=>option.id===value)?.label??selectedLabel??''
  const [draft,setDraft]=useState<{value:string;text:string}|null>(null)
  const [open,setOpen]=useState(false),[active,setActive]=useState<string>()
  const searching=manual?Boolean(draft):draft?.value===value
  const text=manual?current:searching?draft?.text??current:current
  const query=normalizeOption(searching?text:'')
  const words=query.split(' ')
- const matches=options.map(option=>{
+ const matches=(remote?.status==='loading'||remote?.status==='error'?[]:options).map(option=>{
   const name=normalizeOption(option.label),searchable=normalizeOption([option.label,option.hint,option.search].filter(Boolean).join(' '))
-  return {option,score:name===query?0:name.startsWith(query)?1:2,include:words.every(word=>searchable.includes(word))}
+  return {option,score:name===query?0:name.startsWith(query)?1:2,include:Boolean(remote)||words.every(word=>searchable.includes(word))}
  }).filter(item=>item.include).sort((a,b)=>a.score-b.score).slice(0,40).map(item=>item.option)
  const activeIndex=matches.findIndex(option=>option.id===active)
  const byName=new Map<string,SearchOption[]>()
@@ -34,8 +35,8 @@ export function SearchSelect({label,options,value,on,empty,note,required,manual,
   if(open&&activeIndex>=0)list.current?.children[activeIndex]?.scrollIntoView({block:'nearest'})
  },[open,activeIndex])
  function close(){setOpen(false);setActive(undefined)}
- function choose(option:SearchOption){on(option.id);setDraft(null);close();ref.current?.focus()}
- function clear(){if(manual)manual.onText('');else on('');setDraft(null);setActive(undefined);ref.current?.focus();setOpen(true)}
+ function choose(option:SearchOption){on(option.id);setDraft(null);remote?.search('');close();ref.current?.focus()}
+ function clear(){if(manual)manual.onText('');else on('');remote?.search('');setDraft(null);setActive(undefined);ref.current?.focus();setOpen(true)}
  return <div className="field search-select" onBlur={event=>{if(!event.currentTarget.contains(event.relatedTarget))close()}}>
   <label htmlFor={id}>{label}</label>
   <div className="search-select-control">
@@ -44,9 +45,10 @@ export function SearchSelect({label,options,value,on,empty,note,required,manual,
     autoComplete={inputProps?.autoComplete??'off'} required={required} placeholder={empty} value={text}
     onClick={()=>setOpen(true)} onChange={event=>{
      if(manual)manual.onText(event.target.value)
+     remote?.search(event.target.value)
      setDraft({value,text:event.target.value});setOpen(true);setActive(undefined)
     }} onKeyDown={event=>{
-     if(event.key==='Escape'&&open){event.preventDefault();event.stopPropagation();setDraft(null);close();return}
+     if(event.key==='Escape'&&open){event.preventDefault();event.stopPropagation();remote?.search('');setDraft(null);close();return}
      if(event.key==='ArrowDown'||event.key==='ArrowUp'){
       event.preventDefault();setOpen(true)
       const index=event.key==='ArrowDown'?(activeIndex+1)%matches.length:activeIndex<=0?matches.length-1:activeIndex-1
@@ -58,7 +60,7 @@ export function SearchSelect({label,options,value,on,empty,note,required,manual,
    <button type="button" className="icon" aria-label={(open?'Fechar opções de ':'Mostrar opções de ')+label} aria-controls={id+'-list'}
     onClick={()=>{if(open)close();else{ref.current?.focus();setOpen(true)}}}><ChevronDown size={17}/></button>
   </div>
-  <div className="search-select-popup" hidden={!open}>
+  <div className="search-select-popup" data-in-flow={Boolean(remote)} hidden={!open}>
   <ul ref={list} id={id+'-list'} role="listbox" aria-label="Opções disponíveis" hidden={!open}>
    {matches.map((option,index)=>{
     const homonyms=byName.get(option.label)??[]
@@ -70,7 +72,9 @@ export function SearchSelect({label,options,value,on,empty,note,required,manual,
     </li>
    })}
   </ul>
-  {open&&!matches.length&&<small role="status">{manual?'Nenhuma sugestão. O valor digitado pode ser mantido.':'Nenhuma opção encontrada.'}</small>}
+  {open&&remote?.status==='loading'&&<small role="status">Consultando cadastros…</small>}
+  {open&&remote?.status==='error'&&<div role="alert"><small>Busca indisponível.</small> <button type="button" className="text-button" onClick={()=>{remote.retry();ref.current?.focus()}}>Tentar novamente</button></div>}
+  {open&&!matches.length&&(!remote||remote.status==='ready')&&<small role="status">{manual?'Nenhuma sugestão. O valor digitado pode ser mantido.':'Nenhuma opção encontrada.'}</small>}
   </div>
   {note&&<small id={id+'-note'}>{note}</small>}
  </div>
