@@ -45,7 +45,12 @@ export function SearchSelect({label,options,value,on,empty,note,required,manual,
   function pointerFinished(){
    if(!outsidePointer.current)return
    // A focus change on pointerdown must not move the button before its click.
-   timeout=window.setTimeout(()=>{outsidePointer.current=false;setOpen(false);setActive(undefined)},0)
+   timeout=window.setTimeout(()=>{
+    // An intervening edit or keyboard action supersedes the outside click.
+    if(!outsidePointer.current)return
+    outsidePointer.current=false
+    setOpen(false);setActive(undefined)
+   },0)
   }
   document.addEventListener('pointerdown',pointerDown,true)
   document.addEventListener('pointerup',pointerFinished,true)
@@ -67,10 +72,12 @@ export function SearchSelect({label,options,value,on,empty,note,required,manual,
     aria-activedescendant={open&&activeIndex>=0?id+'-option-'+activeIndex:undefined} aria-describedby={note?id+'-note':undefined}
     autoComplete={inputProps?.autoComplete??'off'} required={required} placeholder={empty} value={text}
     onClick={()=>setOpen(true)} onChange={event=>{
+     outsidePointer.current=false
      if(manual)manual.onText(event.target.value)
      remote?.search(event.target.value)
      setDraft({value,text:event.target.value});setOpen(true);setActive(undefined)
     }} onKeyDown={event=>{
+     outsidePointer.current=false
      if(event.key==='Escape'&&open){event.preventDefault();event.stopPropagation();remote?.search('');setDraft(null);close();return}
      if(event.key==='ArrowDown'||event.key==='ArrowUp'){
       event.preventDefault();setOpen(true)

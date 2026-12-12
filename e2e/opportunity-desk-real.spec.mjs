@@ -229,6 +229,14 @@ test('Seletor da empresa usa a busca autorizada e descarta resposta atrasada',as
   await company.click()
   const list=modal.getByRole('listbox',{name:'Opções disponíveis'})
   await expect(list.getByRole('option',{name:/Café Horizonte/})).toBeVisible()
+  await company.evaluate(input=>{
+   // Reproduce input while the deferred outside-click close is still pending.
+   document.body.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}))
+   document.body.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}))
+   Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'studio')
+   input.dispatchEvent(new Event('input',{bubbles:true}))
+  })
+  await expect(list.getByRole('option',{name:/Studio Aurora/})).toBeVisible()
   let release
   const gate=new Promise(resolve=>{release=resolve})
   const request=page.waitForRequest(req=>new URL(req.url()).pathname.endsWith('/rpc/hub_crm_page')&&req.postDataJSON()?.q==='mercado',{timeout:12000})
