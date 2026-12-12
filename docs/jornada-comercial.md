@@ -206,3 +206,11 @@ A migração `20261211165517_interacao_oportunidade.sql` acrescenta a RPC de int
 **Nova oportunidade** e **Registrar negociação externa** usam um único campo pesquisável para escolher a empresa. Abra para ver cadastros ou digite o nome sem precisar reproduzir os acentos. As sugestões mostram município e segmento quando disponíveis. Use as setas e Enter ou clique em uma opção. O Hub grava o identificador da opção selecionada.
 
 A busca consulta o CRM do espaço atual. Respostas de outro termo não aparecem na lista ativa. Se a consulta falhar, **Tentar novamente** preserva a pesquisa. Uma busca sem resultados mantém disponível a criação de uma empresa pelo comando próprio.
+
+## Evidências por solução
+
+Na aba **Diagnóstico e soluções**, selecionar uma solução marca sua identificação. **Validar solução** registra o reconhecimento explícito de aderência. Essa decisão é separada do resultado da triagem e pode ser retirada enquanto a negociação está editável. Retirar a solução também retira a validação vigente. O histórico conserva as mudanças com ator, data e IDs anteriores e novos. Soluções arquivadas mantêm a evidência anterior e não aceitam nova validação.
+
+O envio comprovado vem da data da versão na proposta. Uma contratação registrada vem do contrato vinculado à versão, com a situação atual do contrato. A ficha pode mostrar ambas as evidências mesmo que a solução não esteja mais selecionada. Os snapshots guardam a referência mesmo após renomear a solução. Propostas antigas sem IDs exibem o nome histórico como uma referência separada. A consulta usa as views e políticas atuais e não inclui valores.
+
+A migração 20261212042758 acrescenta a lista de validações e estende a RPC existente com revisão, isolamento e recibo. Aplique primeiro a migração e valide as operações no ambiente de homologação. Depois publique o frontend. Para recuperar, retorne ao frontend anterior e mantenha as validações e o histórico gravados.
