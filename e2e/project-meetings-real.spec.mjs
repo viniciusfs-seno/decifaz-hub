@@ -24,3 +24,56 @@ test('Reunião vinculada: ata, revisão e atividade atômica sem transmitir cont
   await checked(f.owner.client.rpc('hub_update_member_active',{w:f.workspace,u:f.second.id,enabled:false,expected_revision:0}));expect((await f.second.client.rpc('hub_save_project_meeting',{...args,expected_revision:1,operation_id:randomUUID()})).error?.code).toBe('42501')
  }finally{sql(`delete from public.hub_registry_events where workspace_id='${f.workspace}';delete from public.hub_lead_audit where workspace_id='${f.workspace}';delete from public.hub_activity_events where workspace_id='${f.workspace}';`);await f.cleanup();sql(`delete from public.hub_registry_events where workspace_id='${f.workspace}';`)}
 })
+
+test('Regime do projeto: revisão, aprovação administrativa e leitura financeira sem lançamentos',async({page})=>{
+ test.skip(process.env.HUB_REAL_E2E!=='1','Somente pilha local.')
+ test.setTimeout(120000)
+ const f=await operationalFixture()
+ try{
+  const scope='Cardápio digital'
+  const body={regime:'incentive',terms:'Condições fictícias sem divisão automática',reference:'Ata fictícia de aprovação',participants:[f.second.id]}
+  const args={w:f.workspace,p:f.proposal,scope_name:scope,expected_revision:0,operation_id:randomUUID(),command:'draft',body}
+  const ledger=async()=>Promise.all(['hub_receivables','hub_receipts'].map(table=>
+   checked(f.admin.from(table).select('*').eq('workspace_id',f.workspace).order('proposal_id'))))
+  const before=await ledger()
+  expect((await f.restricted.client.rpc('hub_save_project_regime',args)).error?.code).toBe('42501')
+  expect((await f.owner.client.rpc('hub_save_project_regime',{...args,w:f.other})).error?.code).toBe('42501')
+  expect((await f.owner.client.rpc('hub_save_project_regime',{...args,scope_name:'Serviço fora do escopo'})).error?.code).toBe('22023')
+  const otherArgs={...args,operation_id:randomUUID()}
+  const simultaneous=await Promise.all([
+   checked(f.owner.client.rpc('hub_save_project_regime',args)),
+   checked(f.second.client.rpc('hub_save_project_regime',otherArgs)),
+  ])
+  expect(simultaneous.map(result=>result.status).sort()).toEqual(['conflict','saved'])
+  const writer=simultaneous[0].status==='saved'?f.owner:f.second
+  const saved=simultaneous.find(result=>result.status==='saved')
+  expect(saved.current).toMatchObject({revision:1,state:'draft',actor_id:writer.id})
+  expect(await checked(writer.client.rpc('hub_save_project_regime',writer===f.owner?args:otherArgs))).toEqual(saved)
+
+  await page.addInitScript(session=>localStorage.setItem('sb-127-auth-token',JSON.stringify(session)),f.owner.session)
+  await page.goto('/')
+  await page.getByRole('navigation').getByRole('button',{name:'Projetos e entregas',exact:true}).click()
+  await page.getByRole('button',{name:'Pedidos digitais · Horizonte',exact:true}).click()
+  await recordTab(page,'Regime financeiro')
+  const panel=page.getByRole('region',{name:'Regime do projeto',exact:true})
+  await panel.getByRole('combobox',{name:'Escopo do regime',exact:true}).selectOption(scope)
+  await expect(panel.getByText('Rascunho aguardando aprovação',{exact:true})).toBeVisible()
+  await panel.getByRole('checkbox',{name:/Confirmo que as condições/}).check()
+  await panel.getByRole('button',{name:'Registrar aprovação',exact:true}).click()
+  await expect(panel.getByText('Aprovação registrada.',{exact:true})).toBeVisible()
+  await checked(f.admin.from('hub_members').update({role:'finance'}).eq('workspace_id',f.workspace).eq('user_id',f.second.id))
+  const read=user=>checked(user.client.from('hub_project_regime_versions').select('state,revision,actor_id')
+   .eq('workspace_id',f.workspace).eq('project_id',f.proposal).order('revision'))
+  expect(await read(f.second)).toEqual([
+   {state:'draft',revision:1,actor_id:writer.id},{state:'approved',revision:2,actor_id:f.owner.id},
+  ])
+  expect(await read(f.restricted)).toEqual([])
+  expect((await f.second.client.rpc('hub_save_project_regime',{...args,expected_revision:2,operation_id:randomUUID()})).error?.code).toBe('42501')
+  expect((await f.owner.client.from('hub_project_regime_versions').update({terms:'Não sobrescrever'})
+   .eq('workspace_id',f.workspace).eq('project_id',f.proposal)).error?.code).toBe('42501')
+  expect(await ledger()).toEqual(before)
+ }finally{
+  sql(`delete from public.hub_role_audit where workspace_id='${f.workspace}';`)
+  await f.cleanup()
+ }
+})
