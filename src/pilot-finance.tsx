@@ -65,11 +65,11 @@ export function SharedFinance({client,workspace,projects,proposals=[],forecasts,
   link.click()
   setTimeout(()=>URL.revokeObjectURL(url),1000)
  }
- return <Page title="Financeiro" description="Acompanhe previsões e registre os valores que a Decifaz já recebeu." actions={<button className="button" onClick={exportReport}>Exportar relatório CSV</button>}>
+ return <Page title="Financeiro" description="Acompanhe previsões, recebimentos vinculados e despesas." actions={<button className="button" onClick={exportReport}>Exportar relatório CSV</button>}>
   <div className="toolbar"><Field label="Mês de referência" type="month" value={month} on={setMonth}/><button className="button" onClick={()=>setMonth('')}>Todos os meses</button><label><input type="checkbox" checked={overdueOnly} onChange={e=>setOverdueOnly(e.target.checked)}/> Só previsões atrasadas</label></div>
   <div className="kpis">
    {([['Receita prevista',summary.forecast],['Recebido',summary.received],['Saldo a receber',summary.balance],['Saldo atrasado',summary.overdue],['Despesas previstas',{BRL:summary.expenses}],['Despesas pagas',{BRL:summary.paidExpenses}]] as const).map(([name,value])=>
-    <article className="metric card" key={name}><h2>{name}</h2><strong>{moneyTotals(value,100)}</strong></article>)}
+    <article className="metric card" key={name}><h2>{name}</h2><strong>{moneyTotals(value,100)}</strong>{name==='Recebido'&&<small>Recebimentos registrados. A titularidade de cada valor deve ser conferida.</small>}</article>)}
   </div>
   <div className="dashboard-grid">
    <section className="card panel"><h2>Nova previsão</h2>
