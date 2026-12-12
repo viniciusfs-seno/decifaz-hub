@@ -9,3 +9,9 @@ export type OpportunityEvent={id:number;kind:string;reference_id:string|null;act
 export async function opportunityRequest(client:SupabaseClient,name:string,args:Record<string,unknown>){const r=await client.rpc(name,args);if(r.error)throw r.error;return r.data}
 export const closedOpportunity=(o:Opportunity)=>['won','legacy_won'].includes(o.status)
 export const stoppedOpportunity=(o:Opportunity)=>['paused','no_interest','no_fit','cancelled','legacy_lost'].includes(o.status)
+
+export const opportunityInteractionOutcomes=[
+ ['contact','Contato realizado'],['information','Informação recebida'],['waiting','Aguardando resposta'],
+ ['interest','Interesse comercial informado'],['agreement','Concordância comercial informada'],
+ ['meeting','Resultado de reunião'],['no_interest','Desinteresse informado'],
+] as const
