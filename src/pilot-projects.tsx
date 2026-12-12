@@ -101,8 +101,8 @@ export function SharedProjectEditor({item,close,save,accept,support,meetings,his
   {error&&<p role="alert">{error}</p>}</section></fieldset>},
   {id:'reunioes',label:'Reuniões',content:meetings},
   {id:'suporte',label:'Atividades e suporte',content:support},
-  {id:'historico',label:'Histórico',content:history},
   ...(regimes?[{id:'regimes',label:'Regime financeiro',content:regimes}]:[]),
+  {id:'historico',label:'Histórico',content:history},
   ]}/>
  </Dialog>
 }
