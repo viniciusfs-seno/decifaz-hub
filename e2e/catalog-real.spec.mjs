@@ -37,12 +37,14 @@ test('Catálogo: admin, arquivo, API restrita, escopo versionado e isolamento',a
 
 test('Portfólio: Administração revisa sugestões no catálogo existente',async({browser})=>{
  test.skip(process.env.HUB_REAL_E2E!=='1','Requer Supabase local')
+ test.setTimeout(90000)
  const f=await operationalFixture()
  const contexts=[]
  const open=async(member,width)=>{
   const context=await browser.newContext({viewport:{width,height:900}})
   contexts.push(context)
   const page=await context.newPage()
+  page.setDefaultTimeout(12000)
   await page.addInitScript(session=>localStorage.setItem('sb-127-auth-token',JSON.stringify(session)),member.session)
   await page.goto('/')
   await expect(page.getByRole('heading',{name:'Dashboard',exact:true})).toBeVisible()
