@@ -131,7 +131,7 @@ test('Ficha argentina: CUIT opcional com validação da API e edição em duas s
   await expect(page.getByLabel('CNPJ',{exact:true})).toHaveCount(0)
   await page.getByRole('textbox',{name:'CUIT (opcional)',exact:true}).fill('99-00000000-1')
   await page.getByRole('button',{name:'Salvar lead',exact:true}).click()
-  await expect(page.getByText('Ficha salva.',{exact:true})).toBeVisible()
+  await expect(page.locator('.lead-details').getByText('Ficha salva.',{exact:true})).toBeVisible()
   const after=await fetchLead()
   expect(after.profile).toMatchObject({country:'AR',legal_form:'pf',cuit:'99000000001'})
   const conflicted=await checked(f.second.client.rpc('hub_save_lead',{...params,expected_revision:argentina.current.revision,body:{name:prior.name,profile:{cuit:'99000000002'}}}))
