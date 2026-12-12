@@ -5,7 +5,7 @@ import {operationalFixture,checked} from './helpers/operational-fixture.mjs'
 import {sql} from './helpers/local-db.mjs'
 import {openDisclosure} from './helpers/portal-ui.mjs'
 test.skip(process.env.HUB_REAL_E2E!=='1','Somente Supabase local')
-async function accepted(f){let op=(await checked(f.owner.client.rpc('hub_save_opportunity',{w:f.workspace,o:null,expected_revision:null,operation_id:uuid(),body:{company_id:f.prospect,title:'Contrato fictício'}}))).current.opportunity;const id=uuid();const command=async body=>{op=(await checked(f.owner.client.rpc('hub_opportunity_command',{w:f.workspace,o:op.id,expected_revision:op.revision,operation_id:uuid(),command:'proposal',body}))).current.opportunity};const p={id,series_id:id,version:1,record:{title:'Serviço fictício',scope:'Escopo aprovado fictício',setup:2500,monthly:180,terms:'Condição fictícia restrita',services:[],validity:f.today}};await command(p);await command({...p,record:null,decision:'Enviada',occurred:f.today,evidence:'Envio manual fictício',channel:'Reunião'});await command({...p,record:null,decision:'Aceita',occurred:f.today,evidence:'Aceite fictício administrativo'});return{op,id}}
+async function accepted(f,services=[]){let op=(await checked(f.owner.client.rpc('hub_save_opportunity',{w:f.workspace,o:null,expected_revision:null,operation_id:uuid(),body:{company_id:f.prospect,title:'Contrato fictício'}}))).current.opportunity;const id=uuid();const command=async body=>{op=(await checked(f.owner.client.rpc('hub_opportunity_command',{w:f.workspace,o:op.id,expected_revision:op.revision,operation_id:uuid(),command:'proposal',body}))).current.opportunity};const p={id,series_id:id,version:1,record:{title:'Serviço fictício',scope:'Escopo aprovado fictício',setup:2500,monthly:180,terms:'Condição fictícia restrita',services,validity:f.today}};await command(p);await command({...p,record:null,decision:'Enviada',occurred:f.today,evidence:'Envio manual fictício',channel:'Reunião'});await command({...p,record:null,decision:'Aceita',occurred:f.today,evidence:'Aceite fictício administrativo'});return{op,id}}
 test('Formalização: documento privado, contrato sem projeto, previsão sem baixa, repetição, concorrência e isolamento',async()=>{
  const f=await operationalFixture();try{
   const {op,id}=await accepted(f),document=uuid(),contract=uuid(),operation=uuid(),path=f.workspace+'/opportunity/'+op.id+'/'+document+'.pdf',pdf=Buffer.from('%PDF-1.4\nDocumento inteiramente fictício\n%%EOF')
@@ -179,5 +179,50 @@ test('Indicadores: recorte por data da interação, primeiro contato comprovado 
 
   await checked(f.admin.from('hub_members').update({active:false}).eq('workspace_id',f.workspace).eq('user_id',f.restricted.id))
   expect((await metric()).error?.code).toBe('42501')
+}finally{await f.cleanup()}
+})
+
+test('Evidências da solução: seleção, validação, proposta enviada e contratação confirmada',async({page})=>{
+ const f=await operationalFixture()
+ try{
+  const {op,id:proposal}=await accepted(f,['Site institucional'])
+  const catalog=await checked(f.owner.client.from('hub_solutions').select('id,name').eq('workspace_id',f.workspace))
+  const site=catalog.find(item=>item.name==='Site institucional')
+  const unselected=catalog.find(item=>item.name==='Agendamento')
+  const args={w:f.workspace,o:op.id,expected_revision:op.revision,operation_id:uuid()}
+  const chosen=await checked(f.owner.client.rpc('hub_save_opportunity',{...args,body:{solution_ids:[site.id]}}))
+  expect(chosen.current.opportunity.validated_solution_ids).toEqual([])
+  const rejected={...args,expected_revision:chosen.current.opportunity.revision,operation_id:uuid(),body:{validated_solution_ids:[unselected.id]}}
+  expect((await f.owner.client.rpc('hub_save_opportunity',rejected)).error?.code).toBe('22023')
+  expect((await f.owner.client.rpc('hub_save_opportunity',{...rejected,w:f.other})).error?.code).toBe('42501')
+  sql(`insert into hub_private.journey_settings values('${f.workspace}',true)`)
+  await page.addInitScript(s=>localStorage.setItem('sb-127-auth-token',JSON.stringify(s)),f.owner.session)
+  await page.goto('/')
+  await page.getByRole('navigation').getByRole('button',{name:'Triagem comercial',exact:true}).click()
+  await page.getByRole('button',{name:'Contrato fictício',exact:true}).click()
+  await page.getByRole('tab',{name:'Diagnóstico e soluções',exact:true}).click()
+  const row=page.getByRole('list',{name:'Evidências por solução'}).getByRole('listitem').filter({hasText:'Site institucional'})
+  await expect(row.getByText('Identificada',{exact:true})).toBeVisible()
+  await expect(row.getByText('Proposta enviada',{exact:true})).toBeVisible()
+  await page.getByRole('button',{name:'Validar solução: Site institucional',exact:true}).click()
+  await expect(row.getByText('Validada',{exact:true})).toBeVisible()
+  const saved=await checked(f.second.client.rpc('hub_opportunity_detail',{w:f.workspace,o:op.id}))
+  expect(saved.opportunity.validated_solution_ids).toEqual([site.id])
+  expect((await checked(f.second.client.rpc('hub_save_opportunity',rejected))).status).toBe('conflict')
+  const audit=await checked(f.second.client.rpc('hub_opportunity_history',{w:f.workspace,o:op.id}))
+  expect(audit.filter(event=>event.kind==='solution_validation')).toEqual([
+   expect.objectContaining({actor_id:f.owner.id,payload:{before:[],after:[site.id]}}),
+  ])
+
+  const document=uuid()
+  const pdf=Buffer.from('%PDF-1.4\nAssinatura fictícia\n%%EOF')
+  await checked(f.second.client.storage.from('hub-private-documents').upload(
+   f.workspace+'/opportunity/'+op.id+'/'+document+'.pdf',pdf,{contentType:'application/pdf'}))
+  await checked(f.second.client.rpc('hub_formalize_opportunity',{
+   w:f.workspace,o:op.id,expected_revision:saved.opportunity.revision,operation_id:uuid(),
+   body:{proposal_id:proposal,contract_id:uuid(),document_id:document,document_label:'ficticio.pdf',
+    owner_id:f.owner.id,starts_on:f.today,project_mode:'none',forecasts_confirmed:false,confirmation:'Confirmação fictícia'},
+  }))
+  await expect(row.getByText(/Contratação registrada · Vigente/)).toBeVisible({timeout:20000})
  }finally{await f.cleanup()}
 })
