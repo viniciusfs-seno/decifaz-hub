@@ -1,13 +1,17 @@
 import {useEffect,useRef,useState} from 'react'
 import type {SupabaseClient} from '@supabase/supabase-js'
 import {allRows} from './load-all'
-import {currencySymbol,dateLabel,money,moneyTotals,type Currency} from './domain'
+import {currencies,currencySymbol,dateLabel,money,type Currency,type CurrencyTotals} from './domain'
 import {RecordSummary,SecondaryFields} from './portal-patterns'
 import {Field,Tag} from './ui'
 import {WorkflowForm} from './workflow-form'
 import {ownershipTotals,receiptIdentity,type ReceiptOwnership} from './receipt-ownership-data'
 import {cents,type Receipt} from './shared-finance-metrics'
 import type {WorkspacePerson} from './workspace-people'
+
+function formattedTotals(amounts:CurrencyTotals){
+ return currencies.filter(code=>amounts[code]!==undefined).map(code=>money((amounts[code]??0)/100,code)).join(' · ')||'—'
+}
 
 const columns='proposal_id,kind,period,receipt_id,revision,company_amount,third_party_amount,reference,actor_id,recorded_at'
 
@@ -84,14 +88,14 @@ export function ReceiptOwnershipPanel({client,workspace,receipts,currency,label,
   }finally{setBusy(false)}
  }
 
- return <SecondaryFields title="Titularidade dos recebimentos">
+ return <SecondaryFields title="Titularidade dos recebimentos"><div className="settings">
   <p>Confira a destinação dos valores do mês selecionado. Use apenas montantes com evidência de titularidade.</p>
   {loadError?<p role="alert">Titularidade indisponível. <button className="text-button" type="button" onClick={()=>setAttempt(value=>value+1)}>Tentar novamente</button></p>:
    !totals?<p role="status">Consultando titularidade…</p>:<>
     <RecordSummary items={[
-     {label:'Decifaz identificada',value:moneyTotals(totals.company,100)},
-     {label:'Terceiros identificados',value:moneyTotals(totals.thirdParty,100)},
-     {label:'Sem titularidade conferida',value:moneyTotals(totals.unassigned,100)},
+     {label:'Titularidade Decifaz',value:formattedTotals(totals.company)},
+     {label:'Titularidade de terceiros',value:formattedTotals(totals.thirdParty)},
+     {label:'Sem titularidade conferida',value:formattedTotals(totals.unassigned)},
     ]}/>
     <label className="field">Recebimento para conferir
      <select value={selected?pick:''} disabled={busy||!!edit} onChange={event=>{
@@ -136,5 +140,5 @@ export function ReceiptOwnershipPanel({client,workspace,receipts,currency,label,
     </>}
    </>}
   {message&&<p role={message.error?'alert':'status'}>{message.text}</p>}
- </SecondaryFields>
+ </div></SecondaryFields>
 }
