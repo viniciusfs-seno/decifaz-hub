@@ -214,3 +214,56 @@ test('Registro breve pela mesa comercial aparece no histórico com acompanhament
   expect(current.activities[0]).toMatchObject({title:'Fazer acompanhamento',assigned_user_id:f.owner.id,due_on:f.today})
  }finally{await f.cleanup()}
 })
+test('Seletor da empresa usa a busca autorizada e descarta resposta atrasada',async({page})=>{
+ test.setTimeout(90000)
+ const f=await operationalFixture()
+ try{
+  sql(`insert into hub_private.journey_settings values('${f.workspace}',true)`)
+  page.setDefaultTimeout(15000)
+  await page.addInitScript(session=>localStorage.setItem('sb-127-auth-token',JSON.stringify(session)),f.owner.session)
+  await page.goto('/')
+  await page.getByRole('navigation').getByRole('button',{name:'Triagem comercial',exact:true}).click()
+  await page.getByRole('button',{name:'Nova oportunidade',exact:true}).click()
+  const modal=page.getByRole('dialog',{name:'Nova oportunidade',exact:true})
+  const company=modal.getByRole('combobox',{name:'Empresa existente',exact:true})
+  await company.click()
+  const list=modal.getByRole('listbox',{name:'Opções disponíveis'})
+  await expect(list.getByRole('option',{name:/Café Horizonte/})).toBeVisible()
+  await company.evaluate(input=>{
+   // Reproduce input while the deferred outside-click close is still pending.
+   document.body.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}))
+   document.body.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}))
+   Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'studio')
+   input.dispatchEvent(new Event('input',{bubbles:true}))
+  })
+  await expect(list.getByRole('option',{name:/Studio Aurora/})).toBeVisible()
+  let release
+  const gate=new Promise(resolve=>{release=resolve})
+  const request=page.waitForRequest(req=>new URL(req.url()).pathname.endsWith('/rpc/hub_crm_page')&&req.postDataJSON()?.q==='mercado',{timeout:12000})
+  await page.route('**/rest/v1/rpc/hub_crm_page',async route=>{
+   if(route.request().postDataJSON().q==='mercado')await gate
+   await route.continue()
+  })
+  try{
+   await company.fill('Mercado')
+   await request
+   await company.fill('CAFE HORIZONTE')
+   await expect(list.getByRole('option',{name:/Café Horizonte/})).toBeVisible()
+   await expect(list.getByRole('option',{name:/Mercado Sol/})).toHaveCount(0)
+  }finally{release()}
+  await company.press('ArrowDown')
+  await company.press('Enter')
+  await expect(company).toHaveValue('Café Horizonte · fictício')
+  await company.fill('Texto sem opção selecionada')
+  await expect(modal.getByText('Nenhuma opção encontrada.',{exact:true})).toBeVisible()
+  await modal.getByRole('button',{name:'Criar oportunidade',exact:true}).click()
+  await expect(modal.getByRole('alert')).toContainText('Escolha uma opção')
+  await company.fill('studio')
+  await list.getByRole('option',{name:/Studio Aurora/}).click()
+  await modal.getByRole('textbox',{name:'Nome da negociação',exact:true}).fill('Negócio fictício pelo seletor')
+  await modal.getByRole('button',{name:'Criar oportunidade',exact:true}).click()
+  await expect(page.getByRole('heading',{name:'Negócio fictício pelo seletor',exact:true})).toBeVisible()
+  const created=await checked(f.second.client.from('hub_opportunities').select('lead_id').eq('workspace_id',f.workspace).eq('title','Negócio fictício pelo seletor').single())
+  expect(created.lead_id).toBe(f.prospect)
+ }finally{await f.cleanup()}
+})
