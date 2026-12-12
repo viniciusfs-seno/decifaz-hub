@@ -1,4 +1,4 @@
-import {useId,useLayoutEffect,useRef,useState,type ReactNode} from 'react'
+import {useEffect,useId,useLayoutEffect,useRef,useState,type ReactNode} from 'react'
 import {ChevronDown,X} from 'lucide-react'
 
 export type SearchOption={id:string;label:string;hint?:string;search?:string}
@@ -14,6 +14,8 @@ type Props={
 
 export function SearchSelect({label,options,value,on,empty,note,required,manual,inputProps,selectedLabel,remote,clearable=true}:Props){
  const id=useId(),ref=useRef<HTMLInputElement>(null),list=useRef<HTMLUListElement>(null)
+ const root=useRef<HTMLDivElement>(null),outsidePointer=useRef(false)
+ const inlinePopup=Boolean(remote)
  const current=manual?.text??options.find(option=>option.id===value)?.label??selectedLabel??''
  const [draft,setDraft]=useState<{value:string;text:string}|null>(null)
  const [open,setOpen]=useState(false),[active,setActive]=useState<string>()
@@ -34,10 +36,31 @@ export function SearchSelect({label,options,value,on,empty,note,required,manual,
  useLayoutEffect(()=>{
   if(open&&activeIndex>=0)list.current?.children[activeIndex]?.scrollIntoView({block:'nearest'})
  },[open,activeIndex])
+ useEffect(()=>{
+  if(!open||!inlinePopup)return
+  let timeout:number|undefined
+  function pointerDown(event:PointerEvent){
+   outsidePointer.current=event.target instanceof Node&&!root.current?.contains(event.target)
+  }
+  function pointerFinished(){
+   if(!outsidePointer.current)return
+   // A focus change on pointerdown must not move the button before its click.
+   timeout=window.setTimeout(()=>{outsidePointer.current=false;setOpen(false);setActive(undefined)},0)
+  }
+  document.addEventListener('pointerdown',pointerDown,true)
+  document.addEventListener('pointerup',pointerFinished,true)
+  document.addEventListener('pointercancel',pointerFinished,true)
+  return ()=>{
+   outsidePointer.current=false;window.clearTimeout(timeout)
+   document.removeEventListener('pointerdown',pointerDown,true)
+   document.removeEventListener('pointerup',pointerFinished,true)
+   document.removeEventListener('pointercancel',pointerFinished,true)
+  }
+ },[open,inlinePopup])
  function close(){setOpen(false);setActive(undefined)}
  function choose(option:SearchOption){on(option.id);setDraft(null);remote?.search('');close();ref.current?.focus()}
  function clear(){if(manual)manual.onText('');else on('');remote?.search('');setDraft(null);setActive(undefined);ref.current?.focus();setOpen(true)}
- return <div className="field search-select" onBlur={event=>{if(!event.currentTarget.contains(event.relatedTarget))close()}}>
+ return <div ref={root} className="field search-select" onBlur={event=>{if(!outsidePointer.current&&!event.currentTarget.contains(event.relatedTarget))close()}}>
   <label htmlFor={id}>{label}</label>
   <div className="search-select-control">
    <input {...inputProps} id={id} ref={ref} role="combobox" aria-autocomplete="list" aria-expanded={open} aria-controls={id+'-list'}
@@ -60,7 +83,7 @@ export function SearchSelect({label,options,value,on,empty,note,required,manual,
    <button type="button" className="icon" aria-label={(open?'Fechar opções de ':'Mostrar opções de ')+label} aria-controls={id+'-list'}
     onClick={()=>{if(open)close();else{ref.current?.focus();setOpen(true)}}}><ChevronDown size={17}/></button>
   </div>
-  <div className="search-select-popup" data-in-flow={Boolean(remote)} hidden={!open}>
+  <div className="search-select-popup" data-in-flow={inlinePopup} hidden={!open}>
   <ul ref={list} id={id+'-list'} role="listbox" aria-label="Opções disponíveis" hidden={!open}>
    {matches.map((option,index)=>{
     const homonyms=byName.get(option.label)??[]
