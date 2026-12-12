@@ -26,3 +26,4 @@ O registro da decisão não cria previsão, pagamento, despesa, recebimento ou s
 A migração `20261212051333_regimes_projetos.sql` adiciona tabela de revisões e RPC, sem alteração em registros existentes. A leitura é restrita a Administração e Financeiro ativos do próprio espaço. Gravação e aprovação são restritas a Administração, via RPC com revisão e recibo. Testes fictícios cobrem acesso negado, isolamento, concorrência, aprovação e preservação dos lançamentos.
 
 Em publicação autorizada, aplique a migração antes do frontend. Verifique as permissões e a aprovação em homologação. Se houver regressão de interface, recupere o frontend anterior, preservando os registros e a auditoria no banco.
+Confira a destinação efetiva de um pagamento em [Titularidade dos recebimentos](titularidade-recebimentos.md). O vínculo do projeto contextualiza a decisão. A operação de titularidade registra valores comprovados no recebimento, com trilha própria.

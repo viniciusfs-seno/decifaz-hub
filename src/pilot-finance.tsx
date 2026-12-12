@@ -1,4 +1,6 @@
 import {WorkflowForm} from './workflow-form'
+import {ReceiptOwnershipPanel} from './receipt-ownership'
+import type {WorkspacePerson} from './workspace-people'
 import {allRows} from './load-all'
 import {useViewState} from './view-state'
 import {useState} from 'react'
@@ -27,8 +29,8 @@ export function loadFinance(client:SupabaseClient,workspace:string){
  ])
 }
 
-export function SharedFinance({client,workspace,projects,proposals=[],forecasts,receipts,expenses,audit,busy,write,month,setMonth}:{
- client:SupabaseClient;workspace:string;projects:SharedProject[];proposals?:Proposal[];forecasts:Forecast[];receipts:Receipt[];expenses:Expense[];audit:Audit[];month:string;setMonth:(month:string)=>void;busy:boolean;write:Write
+export function SharedFinance({client,workspace,projects,proposals=[],forecasts,receipts,expenses,audit,busy,write,month,setMonth,people,revision}:{
+ client:SupabaseClient;workspace:string;projects:SharedProject[];proposals?:Proposal[];forecasts:Forecast[];receipts:Receipt[];expenses:Expense[];audit:Audit[];month:string;setMonth:(month:string)=>void;busy:boolean;write:Write;people:WorkspacePerson[];revision:number
 }){
  const [project,setProject]=useState('')
  const [kind,setKind]=useState(kinds[0])
@@ -125,6 +127,7 @@ export function SharedFinance({client,workspace,projects,proposals=[],forecasts,
      <button className="button" type="button" onClick={()=>setReverseId('')}>Cancelar</button>
     </WorkflowForm>:<button className="button" disabled={busy} onClick={()=>{setReason('');setReverseId(item.id)}}>Estornar</button>}</td></tr>)}</tbody>
   </table></div>:<Empty title="Nenhum recebimento registrado"/>}</section>
+  <ReceiptOwnershipPanel client={client} workspace={workspace} receipts={shownReceipts} currency={currency} label={label} people={people} refreshVersion={revision}/>
   <ExpensePanel client={client} workspace={workspace} expenses={expenses} month={month} busy={busy} write={write}/>
   <section className="card panel"><h2>Últimas alterações financeiras</h2>
    {audit.length?<ul>{audit.map(item=><li key={item.id}><details>
