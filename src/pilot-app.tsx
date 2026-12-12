@@ -333,11 +333,12 @@ function SharedCrm({openProfile,userId:currentUser}:{openProfile?:()=>void;userI
   if(!ready||!workspace)return
   let live=true,request=0
   async function restoreRecord(){
-   const match=location.hash.match(/^#estabelecimento\/([0-9a-f-]{36}|novo)$/i),current=++request
+   const requestedHash=location.hash
+   const match=requestedHash.match(/^#estabelecimento\/([0-9a-f-]{36}|novo)$/i),current=++request
    if(!match){if(recordContext.current.page==='ficha'){setShowForm(false);setSelected('');setEditor(null);setPage(recordContext.current.returnPage==='ficha'?'crm':recordContext.current.returnPage)}return}
    if(match[1]==='novo'){setReturnPage('crm');select();return}
    const result=await client!.from('hub_leads').select(leadColumns).eq('workspace_id',workspace).eq('id',match[1]).maybeSingle()
-   if(!live||request!==current)return
+   if(!live||request!==current||location.hash!==requestedHash)return
    if(result.error||!result.data){setError('Não foi possível abrir o estabelecimento neste espaço. Volte ao CRM e tente novamente.');setPage('crm');setShowForm(false);return}
    const item=result.data as PilotLead;setLeads(rows=>[...rows.filter(row=>row.id!==item.id),item]);setReturnPage('crm');select(item)
   }
@@ -443,7 +444,9 @@ function SharedCrm({openProfile,userId:currentUser}:{openProfile?:()=>void;userI
     <div className="op-dossier-links">{proposals.filter(p=>p.leadId===lead.id).map(p=><button className="card" key={p.id} onClick={()=>setProposalModal({id:p.id})}><small>Proposta · versão {p.version}</small><b>{p.title}</b><span>{p.status}</span></button>)}{projects.filter(p=>p.lead_id===lead.id).map(p=><button className="card" key={p.proposal_id} onClick={()=>openProject(p.proposal_id)}><small>Projeto · {p.status}</small><b>{p.approved.title}</b><span>{p.owner||'Sem responsável'} · {dateLabel(p.due_on??'')}</span><span>{allActivities.filter(a=>a.project_proposal_id===p.proposal_id&&a.support).length} chamados de pós-venda</span></button>)}</div>
     {loadedLead===selected&&meetings.map(item=><div key={item.id} className="list-item"><div><b>{dateLabel(item.date)} · {item.state}</b><p>{item.summary||item.participants}</p>{item.commercial_result&&<p>Resultado comercial: {item.commercial_result.summary} · {interactionResults.find(([k])=>k===item.commercial_result?.outcome)?.[1]}</p>}</div><button className="button" disabled={busy} onClick={()=>{if(item.projectId)openProject(item.projectId,'reunioes');else{setMeeting(item);setEditor('meeting')}}}>{item.projectId?'Abrir reunião no projeto':'Editar reunião'}</button>{!item.projectId&&item.state==='Realizada'&&<button className="button" disabled={busy||!can(role,'commercial',true)} onClick={()=>setProposalModal({leadId:lead.id,meetingId:item.id})}>Criar proposta</button>}</div>)}
    </section>}
-   {selected&&currentLead&&loadedLead===selected&&<CommercialInteraction people={people} classifications={classifications.items} meetings={meetings.filter(m=>!m.projectId||can(role,'projects',true))} admin={administrator} key={workspace+selected} client={client!} workspace={workspace} lead={currentLead} allowed={can(role,'commercial',true)} saved={changed}/>}
+   {selected&&currentLead&&loadedLead===selected&&<CommercialInteraction people={people} classifications={classifications.items} meetings={meetings.filter(m=>!m.projectId||can(role,'projects',true))} admin={administrator} key={workspace+selected} client={client!} workspace={workspace} lead={currentLead} allowed={can(role,'commercial',true)} saved={item=>{
+    setLeads(rows=>rows.map(row=>row.id===item.id?item:row));changed()
+   }}/>}
    {selected&&loadedLead===selected&&<div className="dashboard-grid">
     <section className="card panel"><h2>Histórico</h2>
      {interactions.length?<ul>{interactions.map(entry=><li key={entry.id}>{entry.body} · {entry.result_code?interactionResults.find(([k])=>k===entry.result_code)?.[1]:'Registro legado'}{entry.reason?' · Motivo: '+entry.reason:''} · {entry.occurred_on?'Ocorrido em '+dateLabel(entry.occurred_on):'Data efetiva não informada'} · registrado em {dateLabel(entry.created_at)} · {people.find(p=>p.id===entry.author_id)?.name??'Integrante (identificação indisponível)'}</li>)}</ul>:<p>Sem interações registradas.</p>}
@@ -457,7 +460,12 @@ function SharedCrm({openProfile,userId:currentUser}:{openProfile?:()=>void;userI
    {activityEditor&&<ActivityEditor key={workspace+':'+(activityEditor.item?.id??activityEditor.leadId??'new')} client={client!} workspace={workspace} {...activityEditor} leads={commercialData.leads} close={()=>setActivityEditor(undefined)} saved={()=>{setNotice('Atividade salva.');changed()}}/>}
    {page==='ficha'&&can(role,'commercial')&&lead&&<TriageHistory client={client!} workspace={workspace} lead={lead.id} people={people} revision={revision}/>}
    {can(role,'commercial',true)&&lead&&editor==='triage'&&<TriageEditor classifications={classifications.items} people={people} solutionOptions={catalog.filter(s=>s.active).map(s=>s.name)} lead={lead} triage={selectedTriage&&fullTriage(selectedTriage)} team={[]} close={()=>setEditor(null)}
-    save={async(triage,updatedLead)=>{const r=await saveTriage(client!,workspace,triage,updatedLead);if(r.error){setError('Não foi possível salvar a triagem. Confira critérios, acesso e evidências.');return false}if(r.data?.status==='conflict'){const current=fullLead(r.data.current);return {status:'conflict',lead:current,triage:r.data.triage?fullTriage(r.data.triage):{...triage,completed:false}}}setDraft({...draft,name:updatedLead.name,segment:updatedLead.segment,city:updatedLead.city});changed();setNotice('Triagem salva.');return true}}/>}
+    save={async(triage,updatedLead)=>{const r=await saveTriage(client!,workspace,triage,updatedLead);if(r.error){setError('Não foi possível salvar a triagem. Confira critérios, acesso e evidências.');return false}if(r.data?.status==='conflict'){const current=fullLead(r.data.current);return {status:'conflict',lead:current,triage:r.data.triage?fullTriage(r.data.triage):{...triage,completed:false}}}if(r.data?.status==='saved'){
+     const item=r.data.current as PilotLead,savedTriage=r.data.triage as TriageRow
+     setLeads(rows=>rows.map(row=>row.id===item.id?item:row))
+     setTriages(rows=>[...rows.filter(row=>row.lead_id!==item.id),savedTriage])
+    }
+    setDraft({...draft,name:updatedLead.name,segment:updatedLead.segment,city:updatedLead.city});changed();setNotice('Triagem salva.');return true}}/>}
    {can(role,'commercial',true)&&lead&&editor==='meeting'&&<MeetingEditor ownerSuggestions={people.filter(p=>p.active).map(p=>p.name)} solutionOptions={catalog.filter(s=>s.active).map(s=>s.name)} presentation={<ClientPresentation lead={lead} meeting={meeting} solutions={catalog} proposals={proposals} financial={can(role,'finance')}/>} data={meetingContext} item={meeting} leadId={lead.id} lockLead close={()=>setEditor(null)}
     save={(item,follow,advance)=>write(()=>saveMeeting(client!,workspace,item,follow,advance))}/>}
    {proposalModal&&<ProposalEditor catalog={catalog} readOnly={!can(role,'commercial',true)} financial={can(role,'finance')} canSetPrices={administrator} canAccept={administrator} key={proposalModal.id??proposalModal.meetingId??'new'} data={commercialData}
