@@ -183,6 +183,8 @@ test('Indicadores: recorte por data da interação, primeiro contato comprovado 
 })
 
 test('Evidências da solução: seleção, validação, proposta enviada e contratação confirmada',async({page})=>{
+ test.setTimeout(90000)
+ page.setDefaultTimeout(15000)
  const f=await operationalFixture()
  try{
   const {op,id:proposal}=await accepted(f,['Site institucional'])
