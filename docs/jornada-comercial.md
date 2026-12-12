@@ -206,3 +206,13 @@ A migração `20261211165517_interacao_oportunidade.sql` acrescenta a RPC de int
 **Nova oportunidade** e **Registrar negociação externa** usam um único campo pesquisável para escolher a empresa. Abra para ver cadastros ou digite o nome sem precisar reproduzir os acentos. As sugestões mostram município e segmento quando disponíveis. Use as setas e Enter ou clique em uma opção. O Hub grava o identificador da opção selecionada.
 
 A busca consulta o CRM do espaço atual. Respostas de outro termo não aparecem na lista ativa. Se a consulta falhar, **Tentar novamente** preserva a pesquisa. Uma busca sem resultados mantém disponível a criação de uma empresa pelo comando próprio.
+
+## Cobertura das interações das negociações
+
+Em **Indicadores → Negociações independentes**, **Interações da negociação** usa eventos do comando **Registrar interação**. O total e os resultados usam a data informada na interação. O filtro de responsável usa o responsável atual da negociação. A data de início da série é a do primeiro registro gravado no espaço, mesmo que a pessoa tenha informado uma data de contato anterior. A série não reúne anotações livres, eventos automáticos nem interações cadastrais antigas.
+
+**Tempo até o primeiro contato da Decifaz** é a mediana dos dias corridos entre a criação da oportunidade e o primeiro evento **Contato realizado**, com datas no fuso de Fortaleza. Entram na amostra as negociações não legadas cujo primeiro contato ficou no período e ocorreu na data de criação ou depois dela. Um contato posterior no período não substitui o primeiro. Sem amostra, a mediana é indisponível. Tempo de resposta do cliente continua indisponível, pois falta um vínculo explícito entre contato e resposta.
+
+A exportação contém os totais do mesmo recorte carregado na tela. Ela inclui resultados, tamanho da amostra, mediana e início de cobertura. Resumos e valores comerciais não são exportados por esse controle.
+
+A migração `20261212025708_indicadores_interacoes.sql` amplia a resposta de `hub_opportunity_metrics` e indexa os eventos de interação, sem atualizar registros anteriores. Aplicar após a migração de registro de interações e antes do frontend. Para recuperar, usar o frontend anterior, mantendo a série, os eventos e as permissões.
