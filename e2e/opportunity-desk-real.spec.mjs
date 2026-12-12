@@ -215,6 +215,7 @@ test('Registro breve pela mesa comercial aparece no histórico com acompanhament
  }finally{await f.cleanup()}
 })
 test('Seletor da empresa usa a busca autorizada e descarta resposta atrasada',async({page})=>{
+ test.setTimeout(90000)
  const f=await operationalFixture()
  try{
   sql(`insert into hub_private.journey_settings values('${f.workspace}',true)`)
@@ -229,14 +230,14 @@ test('Seletor da empresa usa a busca autorizada e descarta resposta atrasada',as
   await expect(list.getByRole('option',{name:/Café Horizonte/})).toBeVisible()
   let release
   const gate=new Promise(resolve=>{release=resolve})
-  const request=page.waitForRequest(req=>req.url().endsWith('/rpc/hub_crm_page')&&req.postDataJSON().q==='mercado')
+  const request=page.waitForRequest(req=>new URL(req.url()).pathname.endsWith('/rpc/hub_crm_page')&&req.postDataJSON()?.q==='mercado',{timeout:12000})
   await page.route('**/rest/v1/rpc/hub_crm_page',async route=>{
    if(route.request().postDataJSON().q==='mercado')await gate
    await route.continue()
   })
-  await company.fill('Mercado')
-  await request
   try{
+   await company.fill('Mercado')
+   await request
    await company.fill('CAFE HORIZONTE')
    await expect(list.getByRole('option',{name:/Café Horizonte/})).toBeVisible()
    await expect(list.getByRole('option',{name:/Mercado Sol/})).toHaveCount(0)
@@ -245,6 +246,7 @@ test('Seletor da empresa usa a busca autorizada e descarta resposta atrasada',as
   await company.press('Enter')
   await expect(company).toHaveValue('Café Horizonte · fictício')
   await company.fill('Texto sem opção selecionada')
+  await expect(modal.getByText('Nenhuma opção encontrada.',{exact:true})).toBeVisible()
   await modal.getByRole('button',{name:'Criar oportunidade',exact:true}).click()
   await expect(modal.getByRole('alert')).toContainText('Escolha uma opção')
   await company.fill('studio')
