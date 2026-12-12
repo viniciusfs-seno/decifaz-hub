@@ -3,6 +3,7 @@ import type {SupabaseClient} from '@supabase/supabase-js'
 import {importFields,importRowId,mappedBody,parseCsv,type ImportBody} from './csv-import'
 import {Empty,Page} from './ui'
 import {leadJsonSample,parseLeadJson} from './lead-json-import'
+import './lead-import.css'
 type Match={id:string;name:string;city:string;revision:number}
 type Line={index:number;body:ImportBody;operation:string;status:string;errors:string[];matches:Match[];decision:string;target:string;done?:boolean;selection:string[];applied?:string[]}
 const labels:Record<string,string>={ready:'Pronta para criar',review:'Possível duplicidade: escolha uma ação',invalid:'Corrigir linha',created:'Criada',updated:'Atualizada',skipped:'Ignorada',conflict:'Registro mudou: revise novamente',error:'Falha: pode tentar novamente'}
@@ -71,7 +72,8 @@ export function LeadImport({client,workspace,allowed,saved}:{client:SupabaseClie
      decision:review?'':row.decision,target:review?'':row.target,selection:review?[]:row.selection,
      matches:r.data?.matches??row.matches,errors:r.data?.errors??[],
     }))
-    count++;setProgress(`${count} linhas processadas nesta tentativa`)
+    count++
+    setProgress(count===1?'1 linha processada nesta tentativa':`${count} linhas processadas nesta tentativa`)
    }saved()
   }catch{setError('Conexão interrompida. Retome as linhas pendentes; as confirmadas não serão duplicadas.')}finally{setBusy(false)}
  }
@@ -117,22 +119,22 @@ export function LeadImport({client,workspace,allowed,saved}:{client:SupabaseClie
   {lines.length>0&&<>
    <h2>Prévia e decisões por linha</h2>
    <p>Nome e cidade, WhatsApp ou site em comum indicam uma possível duplicidade. Confira a ficha antes de confirmar. Cada linha é gravada separadamente.</p>
-   <div className="table-wrap card"><table>
-    <thead><tr><th>Linha / estabelecimento</th><th>Dados da origem</th><th>Validação</th><th>Decisão</th></tr></thead>
-    <tbody>{lines.map(line=>{
+   <div className="table-wrap card import-preview"><table role="table">
+    <thead role="rowgroup"><tr role="row"><th role="columnheader">Linha / estabelecimento</th><th role="columnheader">Dados da origem</th><th role="columnheader">Validação</th><th role="columnheader">Decisão</th></tr></thead>
+    <tbody role="rowgroup">{lines.map(line=>{
      const fields=rowFields(line.body)
      const {applied,pending,historical}=fieldReport(line)
-     return <tr key={line.index}>
-      <td>{line.index+2} · {line.body.name||'Nome ausente'}<p>{line.body.city}</p></td>
-      <td><details><summary>Conferir campos</summary><dl>{fields.map(({key,label,value})=><div key={key}><dt>{label}</dt><dd>{value||'(vazio)'}</dd></div>)}</dl></details></td>
-      <td>
+     return <tr role="row" key={line.index}>
+      <td role="cell"><strong>{line.index+2} · {line.body.name||'Nome ausente'}</strong>{line.body.city&&<p>{line.body.city}</p>}</td>
+      <td role="cell"><details><summary>Conferir campos</summary><dl>{fields.map(({key,label,value})=><div key={key}><dt>{label}</dt><dd>{value||'(vazio)'}</dd></div>)}</dl></details></td>
+      <td role="cell">
        {labels[line.status]??line.status}
        {line.errors.map(message=><p key={message}>{message}</p>)}
        {line.done&&historical&&<p>Recibo anterior sem detalhes por campo.</p>}
        {line.done&&applied&&<p>Aplicados: {applied}</p>}
        {line.done&&pending&&<p>Preservados: {pending}</p>}
       </td>
-      <td>{!line.done&&line.status!=='invalid'&&<>
+      <td role="cell">{!line.done&&line.status!=='invalid'&&<>
        <label>Ação da linha {line.index+2}
         <select disabled={busy} value={line.decision} onChange={event=>editLine(line.index,{decision:event.target.value,target:'',selection:[]})}>
          <option value="">Revisar antes de confirmar</option>
