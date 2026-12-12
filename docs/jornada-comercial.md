@@ -200,3 +200,9 @@ Em **Triagem comercial**, abra a negociação e escolha **Registrar interação*
 **Programar acompanhamento** abre as ações por finalidade, o responsável e o prazo. Escolher uma ação reutiliza seu título. Se já houver uma atividade pendente nesta negociação, o formulário pede confirmação explícita para atualizá-la. A Agenda e os avisos seguem as permissões, os prazos e a atribuição da atividade. O histórico registra a data do contato e a data da gravação separadamente. Os indicadores de interações legadas continuam com a cobertura documentada anteriormente.
 
 A migração `20261211165517_interacao_oportunidade.sql` acrescenta a RPC de interação. Ela usa a revisão da própria negociação, conserva o rascunho em caso de conflito e grava a interação e o acompanhamento na mesma transação. Homologar com `opportunity-desk-real.spec.mjs`. Na publicação, aplicar a migração antes do frontend. Para recuperar, voltar ao frontend anterior e conservar as interações e atividades gravadas.
+
+### Selecionar empresa na jornada
+
+**Nova oportunidade** e **Registrar negociação externa** usam um único campo pesquisável para escolher a empresa. Abra para ver cadastros ou digite o nome sem precisar reproduzir os acentos. As sugestões mostram município e segmento quando disponíveis. Use as setas e Enter ou clique em uma opção. O Hub grava o identificador da opção selecionada.
+
+A busca consulta o CRM do espaço atual. Respostas de outro termo não aparecem na lista ativa. Se a consulta falhar, **Tentar novamente** preserva a pesquisa. Uma busca sem resultados mantém disponível a criação de uma empresa pelo comando próprio.
