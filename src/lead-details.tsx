@@ -2,7 +2,7 @@ import {regularizationLabels,type RegularizationField} from './regularization'
 import {markFormSaved,revealField} from './workflow-form'
 import {WorkflowForm} from './workflow-form'
 import {leadSaveError,verifyLead} from './lead-save-validation'
-import {useEffect,useRef,useState,type FormEvent} from 'react'
+import {useEffect,useId,useRef,useState,type FormEvent} from 'react'
 import {useSessionDraft} from './session-drafts'
 import {useInvalidField} from './form-guidance'
 import type {PilotLead} from './pilot-journey'
@@ -13,7 +13,7 @@ import {ClassificationSelect,ExpandingTextarea,MemberIdSelect,PhoneField} from '
 import {LeadAddress} from './lead-address'
 import {commercialProfileKeys,verificationOptions,verificationChecks,type Classification} from './commercial-classifications'
 import type {WorkspacePerson} from './workspace-people'
-import {clientKinds,clientTerms,legalForms,validCnpj,visibleFields} from './client-profile'
+import {clientKinds,clientTerms,legalForms,validCnpj,validCuit,visibleFields} from './client-profile'
 type SimilarLead={id:string;name:string;city:string}
 type Result={status:'saved'|'conflict';current:PilotLead}|{status:'review';matches:SimilarLead[]}
 const fields=[['Localização',[]],['Canais e contato',[['contact','Responsável pelo estabelecimento'],['contactInfo','Contato do responsável'],['whatsapp','WhatsApp'],['instagram','Instagram'],['website','Site'],['other','Outros canais']]],['Contexto comercial',[['origin','Origem da oportunidade'],['verification','Verificação'],['needs','Necessidades identificadas']]],['Encaminhamento',[['owner','Responsável Decifaz'],['next','Próxima ação'],['due','Prazo'],['noDueReason','Motivo para ausência de prazo']]]] as const
@@ -43,6 +43,9 @@ export function LeadDetails({lead,solutions,allowed,save,onSaved,openExisting,cl
  const terms=clientTerms(draft.profile.client_kind),show=visibleFields(draft.profile),original=visibleFields(lead?.profile??{})
  // Rules apply to values edited here, as in the database: a legacy value never blocks saving.
  const badCnpj=show.cnpj&&!!draft.profile.cnpj&&draft.profile.cnpj!==lead?.profile.cnpj&&!validCnpj(draft.profile.cnpj)
+ const cuitHelpId=useId()
+ const cuit=String(draft.profile.cuit??'')
+ const badCuit=show.cuit&&cuit!==''&&cuit!==lead?.profile.cuit&&!validCuit(cuit)
  function showError(message:string,field?:string){
   setMessage(message)
   if(!field)return
@@ -66,7 +69,7 @@ export function LeadDetails({lead,solutions,allowed,save,onSaved,openExisting,cl
 
   setBusy(true);setMessage('')
   try{
-   const profile=Object.fromEntries(Object.entries(draft.profile).filter(([key,value])=>editableProfile.has(key)&&
+   const profile=Object.fromEntries(Object.entries(draft.profile).filter(([key,value])=>editableProfile.has(key)&&(key!=='cuit'||show.cuit)&&(key!=='cnpj'||!draft.profile.country||draft.profile.country==='BR')&&
     (typeof value==='string'||key==='services'&&Array.isArray(value)&&value.every(v=>typeof v==='string'))))
    const body={...draft,profile:{...profile,...(profile.origin_id&&profile.origin_id!=='other'?{origin_other:''}:{})}}
    const result=await save(body,revision,reviewField?{field:reviewField,confirmed}:undefined,matchingIds)
@@ -115,8 +118,13 @@ export function LeadDetails({lead,solutions,allowed,save,onSaved,openExisting,cl
    <button className="button" value="next">Salvar e cadastrar outro</button>
   </div>}
   <SecondaryFields title="Identificação e formalização"><div className="pilot-fields">
-   <label>Formalização<select value={draft.profile.legal_form??''} onChange={e=>profile('legal_form',e.target.value)}><option value="">Não informado</option>{legalForms.map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label>
-   {show.cnpj&&<><label>CNPJ<input ref={el=>el?.setCustomValidity(badCnpj?'CNPJ inválido. Confira os 14 caracteres e os dígitos verificadores.':'')} autoComplete="off" value={draft.profile.cnpj??''} onChange={e=>profile('cnpj',e.target.value)}/></label><label>Razão social<input value={draft.profile.legal_name??''} onChange={e=>profile('legal_name',e.target.value)}/></label></>}
+   <label>Formalização<select value={draft.profile.legal_form??''} onChange={e=>profile('legal_form',e.target.value)}><option value="">Não informado</option>{legalForms.map(([id,label])=><option key={id} value={id}>{id==='pj'&&draft.profile.country&&draft.profile.country!=='BR'?'Pessoa jurídica':label}</option>)}</select></label>
+   {show.cnpj&&<label>CNPJ<input ref={el=>el?.setCustomValidity(badCnpj?'CNPJ inválido. Confira os 14 caracteres e os dígitos verificadores.':'')} autoComplete="off" value={draft.profile.cnpj??''} onChange={e=>profile('cnpj',e.target.value)}/></label>}
+   {show.cuit&&<div>
+    <label className="field">CUIT (opcional)<input aria-describedby={cuitHelpId} inputMode="numeric" autoComplete="off" maxLength={24} value={cuit} ref={el=>el?.setCustomValidity(badCuit?'Confira os 11 dígitos do CUIT.':'')} onChange={e=>profile('cuit',e.target.value)}/></label>
+    <small id={cuitHelpId}>Informe o número já conhecido, com ou sem hífens.</small>
+   </div>}
+   {show.legalName&&<label>Razão social<input value={draft.profile.legal_name??''} onChange={e=>profile('legal_name',e.target.value)}/></label>}
    {show.registry&&<label>Registro profissional<input value={draft.profile.professional_registry??''} onChange={e=>profile('professional_registry',e.target.value)}/></label>}
   </div><p className="view-hint">Campos ocultos não apagam o que já foi registrado.</p></SecondaryFields>
   <SecondaryFields title="Localização"><div className="pilot-fields"><LeadAddress identity={lead?.id} city={draft.city} profile={draft.profile} on={(city,patch)=>setDraft({...draft,city,profile:{...draft.profile,...patch}})}/></div></SecondaryFields>
