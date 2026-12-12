@@ -58,18 +58,18 @@ export function OpportunityIndicators({client,workspace,revision,people}:{client
  return <section className="card panel" aria-label="Indicadores das oportunidades">
   <h2>Negociações independentes</h2>
   <div className="toolbar">
-   <Field label="Oportunidades criadas desde" type="date" value={start} on={setStart}/>
-   <Field label="Oportunidades criadas até" type="date" value={end} on={setEnd}/>
+   <Field label="Oportunidades criadas desde" type="date" required value={start} on={setStart}/>
+   <Field label="Oportunidades criadas até" type="date" required value={end} on={setEnd}/>
    <label>Responsável das oportunidades<select value={owner} onChange={event=>setOwner(event.target.value)}>
     <option value="">Todos</option>
     {people.map(person=><option key={person.id} value={person.id}>{person.name}{person.active?'':' (desativado)'}</option>)}
    </select></label>
   </div>
   {!valid?<p role="alert">Informe a data inicial e uma data final igual ou posterior.</p>:response?.error?
-   <p role="alert">Não foi possível consultar. Confira o período e seu acesso. <button type="button" className="text-button" onClick={()=>setRetry(value=>value+1)}>Tentar novamente</button></p>:data?<>
+   <p role="alert">Não foi possível consultar. Confira o período e seu acesso. <button type="button" className="text-button" onClick={()=>setRetry(value=>value+1)}>Tentar novamente</button></p>:data?<div className="settings">
     <p><strong>{data.created}</strong> novas oportunidades neste período · <strong>{data.formalized} / {data.created}</strong> formalizadas
      {data.created?' ('+numberLabel(100*data.formalized/data.created)+'%)':' — conversão indisponível sem denominador'}.</p>
-    <p>{data.pending} acompanhamentos pendentes com prazo neste período. São tarefas vinculadas às negociações.</p>
+    <p>{data.pending} {data.pending===1?'acompanhamento pendente':'acompanhamentos pendentes'} com prazo neste período. São tarefas vinculadas às negociações.</p>
     <p>{data.legacy_excluded} negociações legadas excluídas da conversão. {data.coverage}</p>
     {interactions&&<section className="settings" aria-label="Interações da negociação">
      <h3>Interações da negociação</h3>
@@ -84,6 +84,6 @@ export function OpportunityIndicators({client,workspace,revision,people}:{client
     </section>}
     <p>Tempo de resposta do cliente: indisponível. A base precisa de registros vinculando a abordagem à resposta para calcular essa medida.</p>
     <p>Os indicadores anteriores abaixo acompanham os estabelecimentos e seus eventos. As duas séries têm coberturas distintas.</p>
-   </>:<p role="status">Consultando oportunidades…</p>}
+   </div>:<p role="status">Consultando oportunidades…</p>}
  </section>
 }
