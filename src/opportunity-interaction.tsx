@@ -1,18 +1,14 @@
 import {useState} from 'react'
 import type {ReactNode} from 'react'
 import {day,dateLabel,type Meeting} from './domain'
-import type {Opportunity} from './opportunity-data'
+import {opportunityInteractionOutcomes,type Opportunity} from './opportunity-data'
 import {Dialog,Field} from './ui'
 import {MemberIdSelect} from './classification-fields'
 import type {WorkspacePerson} from './workspace-people'
 import {useSessionDraft} from './session-drafts'
 import {markFormSaved,WorkflowForm} from './workflow-form'
 
-const outcomes=[
- ['contact','Contato realizado'],['information','Informação recebida'],['waiting','Aguardando resposta'],
- ['interest','Interesse comercial informado'],['agreement','Concordância comercial informada'],
- ['meeting','Resultado de reunião'],['no_interest','Desinteresse informado'],
-] as const
+
 
 const followupGroups=[
  ['Prospecção',['Pesquisar o estabelecimento','Entrar em contato']],
@@ -62,7 +58,7 @@ export function OpportunityInteraction({opportunity,people,meetings,existingTask
   }}>
    <div className="dialog-body"><fieldset className="settings" disabled={busy}>
     <label>Resultado da interação<select value={draft.outcome} onChange={event=>setDraft({...draft,outcome:event.target.value})}>
-     {outcomes.map(([key,label])=><option key={key} value={key}>{label}</option>)}
+     {opportunityInteractionOutcomes.map(([key,label])=><option key={key} value={key}>{label}</option>)}
     </select></label>
     {requiresMeeting?<div className="field">
      <label>Reunião realizada<select value={meeting?.id??''} required onChange={event=>setDraft({...draft,meeting:event.target.value})}>

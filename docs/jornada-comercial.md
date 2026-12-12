@@ -200,3 +200,13 @@ Em **Triagem comercial**, abra a negociação e escolha **Registrar interação*
 **Programar acompanhamento** abre as ações por finalidade, o responsável e o prazo. Escolher uma ação reutiliza seu título. Se já houver uma atividade pendente nesta negociação, o formulário pede confirmação explícita para atualizá-la. A Agenda e os avisos seguem as permissões, os prazos e a atribuição da atividade. O histórico registra a data do contato e a data da gravação separadamente. Os indicadores de interações legadas continuam com a cobertura documentada anteriormente.
 
 A migração `20261211165517_interacao_oportunidade.sql` acrescenta a RPC de interação. Ela usa a revisão da própria negociação, conserva o rascunho em caso de conflito e grava a interação e o acompanhamento na mesma transação. Homologar com `opportunity-desk-real.spec.mjs`. Na publicação, aplicar a migração antes do frontend. Para recuperar, voltar ao frontend anterior e conservar as interações e atividades gravadas.
+
+## Cobertura das interações das negociações
+
+Em **Indicadores → Negociações independentes**, **Interações da negociação** usa eventos do comando **Registrar interação**. O total e os resultados usam a data informada na interação. O filtro de responsável usa o responsável atual da negociação. A data de início da série é a do primeiro registro gravado no espaço, mesmo que a pessoa tenha informado uma data de contato anterior. A série não reúne anotações livres, eventos automáticos nem interações cadastrais antigas.
+
+**Tempo até o primeiro contato da Decifaz** é a mediana dos dias corridos entre a criação da oportunidade e o primeiro evento **Contato realizado**, com datas no fuso de Fortaleza. Entram na amostra as negociações não legadas cujo primeiro contato ficou no período e ocorreu na data de criação ou depois dela. Um contato posterior no período não substitui o primeiro. Sem amostra, a mediana é indisponível. Tempo de resposta do cliente continua indisponível, pois falta um vínculo explícito entre contato e resposta.
+
+A exportação contém os totais do mesmo recorte carregado na tela. Ela inclui resultados, tamanho da amostra, mediana e início de cobertura. Resumos e valores comerciais não são exportados por esse controle.
+
+A migração `20261212025708_indicadores_interacoes.sql` amplia a resposta de `hub_opportunity_metrics` e indexa os eventos de interação, sem atualizar registros anteriores. Aplicar após a migração de registro de interações e antes do frontend. Para recuperar, usar o frontend anterior, mantendo a série, os eventos e as permissões.

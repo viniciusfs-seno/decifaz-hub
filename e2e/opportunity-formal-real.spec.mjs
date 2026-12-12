@@ -109,3 +109,75 @@ test('Jornada central no navegador: empresa nova, diagnóstico agendado e realiz
   await page.getByRole('navigation').getByRole('button',{name:'Dashboard',exact:true}).click();await openDisclosure(page,'Indicadores e funil');const funnel=page.getByRole('region',{name:'Funil por oportunidade',exact:true});await expect(funnel).toBeVisible();await funnel.getByRole('button',{name:/Contratação concluída/}).click();await expect(page.getByRole('heading',{name:'Jornada comercial',exact:true})).toBeVisible();await expect(page.getByLabel('Etapa da oportunidade')).toHaveValue('closed');await expect(page.getByRole('button',{name:'Jornada central completa · fictícia',exact:true})).toBeVisible()
  }finally{await f.cleanup()}
 })
+
+test('Indicadores: recorte por data da interação, primeiro contato comprovado e CSV seguro',async({page})=>{
+ test.setTimeout(90000)
+ const f=await operationalFixture()
+ try{
+  sql(`insert into hub_private.journey_settings values('${f.workspace}',true)`)
+  const shift=offset=>{
+   const date=new Date(f.today+'T12:00:00Z')
+   date.setUTCDate(date.getUTCDate()+offset)
+   return date.toISOString().slice(0,10)
+  }
+  const create=async(title,offset,owner)=>{
+   const created=await checked(f.owner.client.rpc('hub_save_opportunity',{
+    w:f.workspace,o:null,expected_revision:null,operation_id:uuid(),body:{company_id:f.prospect,title,owner_id:owner},
+   }))
+   const id=created.current.opportunity.id
+   return checked(f.admin.from('hub_opportunities').update({created_at:shift(offset)+'T12:00:00Z'}).eq('id',id).select('id,revision').single())
+  }
+  const record=async(op,offset,outcome='contact')=>{
+   const res=await checked(f.owner.client.rpc('hub_record_opportunity_interaction',{
+    w:f.workspace,o:op.id,expected_revision:op.revision,operation_id:uuid(),
+    body:{outcome,occurred_on:shift(offset),summary:'Resumo privado fictício, 12345'},
+   }))
+   return res.current.opportunity
+  }
+  const early=await create('Contato antes do período',-10,f.owner.id)
+  await record(await record(early,-7),-1)
+  const measured=await create('Contato com dois dias',-5,f.owner.id)
+  await record(await record(measured,-3),-2,'agreement')
+  await record(await create('Contato com três dias',-5,f.second.id),-2)
+  const previous=await create('Contato anterior ao cadastro',-4,f.owner.id)
+  await record(await record(previous,-8),-1)
+  const params={w:f.workspace,start_on:shift(-5),end_on:f.today}
+  const metric=()=>f.restricted.client.rpc('hub_opportunity_metrics',params)
+  const report=await checked(metric())
+  expect(report.interactions).toEqual({
+   total:5,recorded_from:f.today,outcomes:{contact:4,agreement:1},
+   first_contact_count:2,first_contact_median_days:2.5,
+  })
+  expect(report.customer_response_available).toBe(false)
+  expect(JSON.stringify(report)).not.toContain('Resumo privado')
+  expect((await checked(f.restricted.client.rpc('hub_opportunity_metrics',{...params,owner_filter:f.owner.id}))).interactions)
+   .toMatchObject({total:4,first_contact_count:1,first_contact_median_days:2})
+  expect((await checked(f.restricted.client.rpc('hub_opportunity_metrics',{...params,start_on:shift(1),end_on:shift(2)}))).interactions)
+   .toMatchObject({total:0,first_contact_count:0,first_contact_median_days:null})
+  expect((await f.owner.client.rpc('hub_opportunity_metrics',{...params,w:f.other})).error?.code).toBe('42501')
+
+  // This scenario validates the metrics for Comercial in one workspace.
+  await checked(f.admin.from('hub_members').delete().eq('workspace_id',f.other).eq('user_id',f.restricted.id))
+  page.setDefaultTimeout(15000)
+  await page.addInitScript(session=>localStorage.setItem('sb-127-auth-token',JSON.stringify(session)),f.restricted.session)
+  await page.goto('/')
+  await page.getByRole('navigation',{name:'Navegação principal'}).getByRole('button',{name:'Indicadores',exact:true}).click()
+  const panel=page.getByRole('region',{name:'Indicadores das oportunidades',exact:true})
+  await panel.getByLabel('Oportunidades criadas desde',{exact:true}).fill(params.start_on)
+  await panel.getByLabel('Oportunidades criadas até',{exact:true}).fill(params.end_on)
+  const interactions=panel.getByRole('region',{name:'Interações da negociação',exact:true})
+  await expect(interactions).toContainText('5 interações')
+  await expect(interactions).toContainText('2,5 dias de mediana')
+  const file=page.waitForEvent('download',{timeout:15000})
+  await interactions.getByRole('button',{name:'Exportar interações do recorte',exact:true}).click()
+  let csv=''
+  for await(const chunk of await(await file).createReadStream())csv+=chunk.toString()
+  expect(csv).toContain('"Total";"5"')
+  expect(csv).toContain('"Contato realizado";"4"')
+  expect(csv).toContain('"Mediana de dias até o primeiro contato";"2,5"')
+  expect(csv).not.toContain('Resumo privado')
+
+  await checked(f.admin.from('hub_members').update({active:false}).eq('workspace_id',f.workspace).eq('user_id',f.restricted.id))
+  expect((await metric()).error?.code).toBe('42501')
+ }finally{await f.cleanup()}
+})
